@@ -29,9 +29,9 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
 ## Domain rules
 
 - Every entity has a UUID string id, `createdAt` and `updatedAt`.
-- **Year**: only a number, unique. Create, read, delete; update is not allowed. The service accepts any year,
-  the UI only lets the user add the current year. Deleting a year deletes its barrels and samples.
-- **Barrel**: name (required, max 16 chars, unique within its year), description (required, max 64),
+- **Year**: only a number, unique. Create, read, delete; update is not allowed. The service accepts any year from
+  1970 to 2100, the UI only lets the user add the current year. Deleting a year deletes its barrels and samples.
+- **Barrel**: name (required, max 16 chars, unique within its year), note (optional, max 64),
   fruit type (optional, max 16), volume in liters (optional, integer 1–1000), added-at datetime.
   Deleting a barrel deletes its samples.
 - **Sample**: datetime (required); temperature °C (−10…50), pH (0–14), Brix (0–40), note (max 64), all optional,

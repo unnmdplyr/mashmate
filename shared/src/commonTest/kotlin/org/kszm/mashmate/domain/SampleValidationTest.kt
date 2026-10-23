@@ -38,9 +38,9 @@ class SampleValidationTest {
     fun valuesOutsideTheRangesAreRejected() {
         assertEquals(
             listOf(
-                ValidationError.OutOfRange(Field.TEMPERATURE_C, Sample.TEMPERATURE_C_RANGE),
-                ValidationError.OutOfRange(Field.PH, Sample.PH_RANGE),
-                ValidationError.OutOfRange(Field.BRIX, Sample.BRIX_RANGE),
+                ValidationError.OutOfRange(Field.TEMPERATURE_C, -10.0, 50.0),
+                ValidationError.OutOfRange(Field.PH, 0.0, 14.0),
+                ValidationError.OutOfRange(Field.BRIX, 0.0, 40.0),
             ),
             empty.copy(temperatureC = 50.1, ph = -0.1, brix = 40.5).validate(),
         )
@@ -49,7 +49,7 @@ class SampleValidationTest {
     @Test
     fun notANumberIsRejected() {
         assertEquals(
-            listOf(ValidationError.OutOfRange(Field.BRIX, Sample.BRIX_RANGE)),
+            listOf(ValidationError.OutOfRange(Field.BRIX, 0.0, 40.0)),
             empty.copy(brix = Double.NaN).validate(),
         )
     }

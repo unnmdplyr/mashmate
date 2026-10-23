@@ -1,7 +1,8 @@
 package org.kszm.mashmate.domain
 
 enum class Field {
-    NAME, DESCRIPTION, FRUIT_TYPE, VOLUME_LITERS,
+    YEAR,
+    NAME, FRUIT_TYPE, VOLUME_LITERS,
     TEMPERATURE_C, PH, BRIX, NOTE,
 }
 
@@ -9,7 +10,7 @@ enum class Field {
 sealed interface ValidationError {
     data class Required(val field: Field) : ValidationError
     data class TooLong(val field: Field, val maxLength: Int) : ValidationError
-    data class OutOfRange(val field: Field, val range: ClosedFloatingPointRange<Double>) : ValidationError
+    data class OutOfRange(val field: Field, val min: Double, val max: Double) : ValidationError
     data object NothingMeasured : ValidationError
 }
 
@@ -36,5 +37,9 @@ internal fun MutableList<ValidationError>.checkRange(
     value: Double,
     range: ClosedFloatingPointRange<Double>,
 ) {
-    if (value !in range) add(ValidationError.OutOfRange(field, range))
+    if (value !in range) add(ValidationError.OutOfRange(field, range.start, range.endInclusive))
+}
+
+internal fun MutableList<ValidationError>.checkRange(field: Field, value: Int, range: IntRange) {
+    if (value !in range) add(ValidationError.OutOfRange(field, range.first.toDouble(), range.last.toDouble()))
 }
