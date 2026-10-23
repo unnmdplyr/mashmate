@@ -16,7 +16,7 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
 |---|---|
 | Platform | Android only, Kotlin Multiplatform project layout, Jetpack Compose (UI later) |
 | Build | Gradle with Kotlin DSL, version catalog |
-| Database | Room KMP + BundledSQLiteDriver, schema export kept in git |
+| Database | Room 3 (KMP) + BundledSQLiteDriver, schema export kept in git |
 | Date/time | kotlinx-datetime; instants stored as UTC epoch millis |
 | Async | kotlinx-coroutines + Flow |
 | DI | Koin |
