@@ -8,10 +8,11 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [YearEntity::class], version = 1)
+@Database(entities = [YearEntity::class, BarrelEntity::class], version = 1)
 @ConstructedBy(MashMateDatabaseConstructor::class)
 abstract class MashMateDatabase : RoomDatabase() {
     abstract fun yearDao(): YearDao
+    abstract fun barrelDao(): BarrelDao
 
     companion object {
         const val FILE_NAME = "mashmate.db"
