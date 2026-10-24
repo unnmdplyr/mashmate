@@ -1,6 +1,7 @@
 package org.kszm.mashmate.data.db
 
 import androidx.room3.Room
+import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runTest
 import org.kszm.mashmate.domain.Barrel
@@ -8,7 +9,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -57,14 +58,14 @@ class BarrelDaoTest {
     fun nameIsUniqueWithinAYearIgnoringCase() = runTest {
         dao.insert(barrel("a", "Plum 1"))
 
-        assertFails { dao.insert(barrel("b", "Plum 1")) }
-        assertFails { dao.insert(barrel("c", "PLUM 1")) }
+        assertFailsWith<SQLiteException> { dao.insert(barrel("b", "Plum 1")) }
+        assertFailsWith<SQLiteException> { dao.insert(barrel("c", "PLUM 1")) }
         dao.insert(barrel("d", "Plum 1", yearId = "y2025"))
     }
 
     @Test
     fun barrelNeedsAnExistingYear() = runTest {
-        assertFails { dao.insert(barrel("a", "Plum 1", yearId = "y1999")) }
+        assertFailsWith<SQLiteException> { dao.insert(barrel("a", "Plum 1", yearId = "y1999")) }
     }
 
     @Test
@@ -82,7 +83,7 @@ class BarrelDaoTest {
         dao.insert(barrel("a", "Plum 1"))
         dao.insert(barrel("b", "Apricot"))
 
-        assertFails { dao.update(barrel("b", "plum 1")) }
+        assertFailsWith<SQLiteException> { dao.update(barrel("b", "plum 1")) }
     }
 
     @Test

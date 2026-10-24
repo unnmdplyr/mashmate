@@ -1,6 +1,7 @@
 package org.kszm.mashmate.data.db
 
 import androidx.room3.Room
+import androidx.sqlite.SQLiteException
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runTest
 import org.kszm.mashmate.domain.Year
@@ -8,7 +9,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -58,13 +59,13 @@ class YearDaoTest {
     @Test
     fun yearValueMustBeUnique() = runTest {
         dao.insert(year("a", 2026))
-        assertFails { dao.insert(year("b", 2026)) }
+        assertFailsWith<SQLiteException> { dao.insert(year("b", 2026)) }
     }
 
     @Test
     fun idMustBeUnique() = runTest {
         dao.insert(year("a", 2025))
-        assertFails { dao.insert(year("a", 2026)) }
+        assertFailsWith<SQLiteException> { dao.insert(year("a", 2026)) }
     }
 
     @Test
