@@ -1,0 +1,97 @@
+package org.kszm.mashmate.service
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import org.kszm.mashmate.data.BarrelRepository
+import org.kszm.mashmate.data.YearRepository
+import org.kszm.mashmate.domain.Barrel
+import org.kszm.mashmate.domain.DuplicateBarrelNameException
+import org.kszm.mashmate.domain.EntityKind
+import org.kszm.mashmate.domain.NotFoundException
+import org.kszm.mashmate.domain.ValidationException
+import org.kszm.mashmate.domain.throwIfAny
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** What the user enters for a barrel. Text is trimmed; empty optional text is stored as null. */
+data class BarrelInput(
+    val name: String,
+    val note: String? = null,
+    val fruitType: String? = null,
+    val volumeLiters: Int? = null,
+    val addedAt: Instant,
+)
+
+interface BarrelService {
+    /** The year's barrels in the order they were added. */
+    fun observeBarrels(yearId: String): Flow<List<Barrel>>
+
+    suspend fun getBarrel(id: String): Barrel?
+
+    /**
+     * @throws NotFoundException if the year does not exist
+     * @throws ValidationException if a field breaks a rule
+     * @throws DuplicateBarrelNameException if the year already has a barrel with this name (ignoring case)
+     */
+    suspend fun createBarrel(yearId: String, input: BarrelInput): Barrel
+
+    /** Same checks as [createBarrel]; the barrel stays in its year. */
+    suspend fun updateBarrel(id: String, input: BarrelInput): Barrel
+
+    /**
+     * Deletes the barrel with all its samples.
+     * @throws NotFoundException if there is no such barrel
+     */
+    suspend fun deleteBarrel(id: String)
+}
+
+class DefaultBarrelService(
+    private val years: YearRepository,
+    private val barrels: BarrelRepository,
+    private val clock: Clock,
+    private val ids: IdGenerator,
+) : BarrelService {
+
+    override fun observeBarrels(yearId: String) = barrels.observeByYear(yearId)
+
+    override suspend fun getBarrel(id: String) = barrels.getById(id)
+
+    override suspend fun createBarrel(yearId: String, input: BarrelInput): Barrel {
+        years.getById(yearId) ?: throw NotFoundException(EntityKind.YEAR, yearId)
+        val now = clock.now()
+        val barrel = input.applyTo(Barrel(ids.newId(), yearId, "", null, null, null, input.addedAt, now, now))
+        barrel.validate().throwIfAny()
+        requireUniqueName(barrel)
+        barrels.insert(barrel)
+        return barrel
+    }
+
+    override suspend fun updateBarrel(id: String, input: BarrelInput): Barrel {
+        val existing = barrels.getById(id) ?: throw NotFoundException(EntityKind.BARREL, id)
+        val barrel = input.applyTo(existing).copy(updatedAt = clock.now())
+        barrel.validate().throwIfAny()
+        requireUniqueName(barrel)
+        if (!barrels.update(barrel)) throw NotFoundException(EntityKind.BARREL, id)
+        return barrel
+    }
+
+    override suspend fun deleteBarrel(id: String) {
+        if (!barrels.delete(id)) throw NotFoundException(EntityKind.BARREL, id)
+    }
+
+    // Checked here as well as by the database, because the database ignores case only for A-Z,
+    // while equals(ignoreCase) also matches accented letters (Körte = KÖRTE).
+    private suspend fun requireUniqueName(barrel: Barrel) {
+        val clash = barrels.observeByYear(barrel.yearId).first()
+            .any { it.id != barrel.id && it.name.equals(barrel.name, ignoreCase = true) }
+        if (clash) throw DuplicateBarrelNameException(barrel.yearId, barrel.name)
+    }
+
+    private fun BarrelInput.applyTo(barrel: Barrel) = barrel.copy(
+        name = name.trim(),
+        note = note.trimToNull(),
+        fruitType = fruitType.trimToNull(),
+        volumeLiters = volumeLiters,
+        addedAt = addedAt,
+    )
+}

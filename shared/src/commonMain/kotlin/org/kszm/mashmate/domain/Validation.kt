@@ -14,9 +14,6 @@ sealed interface ValidationError {
     data object NothingMeasured : ValidationError
 }
 
-class ValidationException(val errors: List<ValidationError>) :
-    IllegalArgumentException("Validation failed: $errors")
-
 /** Throws [ValidationException] when the list is not empty. */
 fun List<ValidationError>.throwIfAny() {
     if (isNotEmpty()) throw ValidationException(this)
