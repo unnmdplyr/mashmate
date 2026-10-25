@@ -33,6 +33,7 @@ interface YearService {
 
 class DefaultYearService(
     private val years: YearRepository,
+    private val transactions: TransactionRunner,
     private val clock: Clock,
     private val ids: IdGenerator,
 ) : YearService {
@@ -45,8 +46,10 @@ class DefaultYearService(
         val now = clock.now()
         val year = Year(id = ids.newId(), value = value, createdAt = now, updatedAt = now)
         year.validate().throwIfAny()
-        if (years.getByValue(value) != null) throw DuplicateYearException(value)
-        years.insert(year)
+        transactions.write {
+            if (years.getByValue(value) != null) throw DuplicateYearException(value)
+            years.insert(year)
+        }
         return year
     }
 

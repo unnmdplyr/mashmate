@@ -6,6 +6,7 @@ import org.koin.dsl.module
 import org.kszm.mashmate.data.BarrelRepository
 import org.kszm.mashmate.data.RoomBarrelRepository
 import org.kszm.mashmate.data.RoomSampleRepository
+import org.kszm.mashmate.data.RoomTransactionRunner
 import org.kszm.mashmate.data.RoomYearRepository
 import org.kszm.mashmate.data.SampleRepository
 import org.kszm.mashmate.data.YearRepository
@@ -16,6 +17,7 @@ import org.kszm.mashmate.service.DefaultSampleService
 import org.kszm.mashmate.service.DefaultYearService
 import org.kszm.mashmate.service.IdGenerator
 import org.kszm.mashmate.service.SampleService
+import org.kszm.mashmate.service.TransactionRunner
 import org.kszm.mashmate.service.YearService
 import kotlin.time.Clock
 
@@ -31,6 +33,7 @@ val appModule = module {
     singleOf(::RoomYearRepository) { bind<YearRepository>() }
     singleOf(::RoomBarrelRepository) { bind<BarrelRepository>() }
     singleOf(::RoomSampleRepository) { bind<SampleRepository>() }
+    singleOf(::RoomTransactionRunner) { bind<TransactionRunner>() }
 
     singleOf(::DefaultYearService) { bind<YearService>() }
     singleOf(::DefaultBarrelService) { bind<BarrelService>() }

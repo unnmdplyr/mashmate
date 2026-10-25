@@ -66,6 +66,7 @@ class RepositoriesTest {
 
         barrels.observeByYear("y2026").test {
             assertEquals(listOf(plum), awaitItem())
+            assertEquals(listOf(plum), barrels.getByYear("y2026"))
             assertTrue(barrels.update(renamed))
             assertEquals(listOf(renamed), awaitItem())
         }

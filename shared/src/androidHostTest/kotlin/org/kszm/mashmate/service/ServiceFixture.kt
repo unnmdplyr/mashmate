@@ -3,6 +3,7 @@ package org.kszm.mashmate.service
 import androidx.room3.Room
 import org.kszm.mashmate.data.RoomBarrelRepository
 import org.kszm.mashmate.data.RoomSampleRepository
+import org.kszm.mashmate.data.RoomTransactionRunner
 import org.kszm.mashmate.data.RoomYearRepository
 import org.kszm.mashmate.data.db.MashMateDatabase
 import org.kszm.mashmate.data.db.buildMashMateDatabase
@@ -21,7 +22,7 @@ class SequentialIds : IdGenerator {
 }
 
 /** All three services on a fresh in-memory database. Close it after the test. */
-class ServiceFixture {
+class ServiceFixture(transactionsFor: (MashMateDatabase) -> TransactionRunner = ::RoomTransactionRunner) {
     val clock = TestClock(Instant.parse("2026-09-28T08:00:00Z"))
     val database = Room.inMemoryDatabaseBuilder<MashMateDatabase>().buildMashMateDatabase()
 
@@ -29,10 +30,11 @@ class ServiceFixture {
     private val yearRepository = RoomYearRepository(database.yearDao())
     private val barrelRepository = RoomBarrelRepository(database.barrelDao())
     private val sampleRepository = RoomSampleRepository(database.sampleDao())
+    private val transactions = transactionsFor(database)
 
-    val years: YearService = DefaultYearService(yearRepository, clock, ids)
-    val barrels: BarrelService = DefaultBarrelService(yearRepository, barrelRepository, clock, ids)
-    val samples: SampleService = DefaultSampleService(barrelRepository, sampleRepository, clock, ids)
+    val years: YearService = DefaultYearService(yearRepository, transactions, clock, ids)
+    val barrels: BarrelService = DefaultBarrelService(yearRepository, barrelRepository, transactions, clock, ids)
+    val samples: SampleService = DefaultSampleService(barrelRepository, sampleRepository, transactions, clock, ids)
 
     fun close() = database.close()
 }

@@ -20,6 +20,9 @@ interface BarrelDao {
     @Query("SELECT * FROM barrels WHERE yearId = :yearId ORDER BY addedAt, name")
     fun observeByYear(yearId: String): Flow<List<BarrelEntity>>
 
+    @Query("SELECT * FROM barrels WHERE yearId = :yearId ORDER BY addedAt, name")
+    suspend fun getByYear(yearId: String): List<BarrelEntity>
+
     @Query("SELECT * FROM barrels WHERE id = :id")
     suspend fun getById(id: String): BarrelEntity?
 

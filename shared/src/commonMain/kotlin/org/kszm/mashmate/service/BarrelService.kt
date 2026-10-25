@@ -1,7 +1,6 @@
 package org.kszm.mashmate.service
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import org.kszm.mashmate.data.BarrelRepository
 import org.kszm.mashmate.data.YearRepository
 import org.kszm.mashmate.domain.Barrel
@@ -48,6 +47,7 @@ interface BarrelService {
 class DefaultBarrelService(
     private val years: YearRepository,
     private val barrels: BarrelRepository,
+    private val transactions: TransactionRunner,
     private val clock: Clock,
     private val ids: IdGenerator,
 ) : BarrelService {
@@ -57,22 +57,24 @@ class DefaultBarrelService(
     override suspend fun getBarrel(id: String) = barrels.getById(id)
 
     override suspend fun createBarrel(yearId: String, input: BarrelInput): Barrel {
-        years.getById(yearId) ?: throw NotFoundException(EntityKind.YEAR, yearId)
         val now = clock.now()
         val barrel = input.applyTo(Barrel(ids.newId(), yearId, "", null, null, null, input.addedAt, now, now))
         barrel.validate().throwIfAny()
-        requireUniqueName(barrel)
-        barrels.insert(barrel)
+        transactions.write {
+            years.getById(yearId) ?: throw NotFoundException(EntityKind.YEAR, yearId)
+            requireUniqueName(barrel)
+            barrels.insert(barrel)
+        }
         return barrel
     }
 
-    override suspend fun updateBarrel(id: String, input: BarrelInput): Barrel {
+    override suspend fun updateBarrel(id: String, input: BarrelInput): Barrel = transactions.write {
         val existing = barrels.getById(id) ?: throw NotFoundException(EntityKind.BARREL, id)
         val barrel = input.applyTo(existing).copy(updatedAt = clock.now())
         barrel.validate().throwIfAny()
         requireUniqueName(barrel)
-        if (!barrels.update(barrel)) throw NotFoundException(EntityKind.BARREL, id)
-        return barrel
+        barrels.update(barrel)
+        barrel
     }
 
     override suspend fun deleteBarrel(id: String) {
@@ -82,7 +84,7 @@ class DefaultBarrelService(
     // Checked here as well as by the database, because the database ignores case only for A-Z,
     // while equals(ignoreCase) also matches accented letters (Körte = KÖRTE).
     private suspend fun requireUniqueName(barrel: Barrel) {
-        val clash = barrels.observeByYear(barrel.yearId).first()
+        val clash = barrels.getByYear(barrel.yearId)
             .any { it.id != barrel.id && it.name.equals(barrel.name, ignoreCase = true) }
         if (clash) throw DuplicateBarrelNameException(barrel.yearId, barrel.name)
     }

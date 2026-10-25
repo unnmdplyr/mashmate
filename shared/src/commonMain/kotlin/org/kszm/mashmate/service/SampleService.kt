@@ -47,6 +47,7 @@ interface SampleService {
 class DefaultSampleService(
     private val barrels: BarrelRepository,
     private val samples: SampleRepository,
+    private val transactions: TransactionRunner,
     private val clock: Clock,
     private val ids: IdGenerator,
 ) : SampleService {
@@ -66,20 +67,22 @@ class DefaultSampleService(
     override suspend fun getSample(id: String) = samples.getById(id)
 
     override suspend fun createSample(barrelId: String, input: SampleInput): Sample {
-        barrels.getById(barrelId) ?: throw NotFoundException(EntityKind.BARREL, barrelId)
         val now = clock.now()
         val sample = input.applyTo(Sample(ids.newId(), barrelId, input.takenAt, null, null, null, null, now, now))
         sample.validate().throwIfAny()
-        samples.insert(sample)
+        transactions.write {
+            barrels.getById(barrelId) ?: throw NotFoundException(EntityKind.BARREL, barrelId)
+            samples.insert(sample)
+        }
         return sample
     }
 
-    override suspend fun updateSample(id: String, input: SampleInput): Sample {
+    override suspend fun updateSample(id: String, input: SampleInput): Sample = transactions.write {
         val existing = samples.getById(id) ?: throw NotFoundException(EntityKind.SAMPLE, id)
         val sample = input.applyTo(existing).copy(updatedAt = clock.now())
         sample.validate().throwIfAny()
-        if (!samples.update(sample)) throw NotFoundException(EntityKind.SAMPLE, id)
-        return sample
+        samples.update(sample)
+        sample
     }
 
     override suspend fun deleteSample(id: String) {
