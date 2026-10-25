@@ -58,6 +58,11 @@ Backend:
 UI (style from the HTML mockup based on `pictures/`):
 15. Theme, 16. Navigation + year selector, 17. Barrel list + CRUD, 18. Samples + CRUD + ABV, 19. Chart, 20. Export/import UI
 
+UI requirements:
+- Wherever the alcohol content is shown, make clear that it is an estimate, not a measurement: e.g. a small
+  info icon next to the value that shows a short explanation when tapped (calculated from the Brix readings,
+  less reliable early in fermentation).
+
 ## Later options
 
 - Hungarian language, dark theme, Google account sync.
