@@ -68,7 +68,18 @@ class DefaultSampleService(
 
     override suspend fun createSample(barrelId: String, input: SampleInput): Sample {
         val now = clock.now()
-        val sample = input.applyTo(Sample(ids.newId(), barrelId, input.takenAt, null, null, null, null, now, now))
+        val clean = input.normalized()
+        val sample = Sample(
+            id = ids.newId(),
+            barrelId = barrelId,
+            takenAt = clean.takenAt,
+            temperatureC = clean.temperatureC,
+            ph = clean.ph,
+            brix = clean.brix,
+            note = clean.note,
+            createdAt = now,
+            updatedAt = now,
+        )
         sample.validate().throwIfAny()
         transactions.write {
             barrels.getById(barrelId) ?: throw NotFoundException(EntityKind.BARREL, barrelId)
@@ -79,7 +90,15 @@ class DefaultSampleService(
 
     override suspend fun updateSample(id: String, input: SampleInput): Sample = transactions.write {
         val existing = samples.getById(id) ?: throw NotFoundException(EntityKind.SAMPLE, id)
-        val sample = input.applyTo(existing).copy(updatedAt = clock.now())
+        val clean = input.normalized()
+        val sample = existing.copy(
+            takenAt = clean.takenAt,
+            temperatureC = clean.temperatureC,
+            ph = clean.ph,
+            brix = clean.brix,
+            note = clean.note,
+            updatedAt = clock.now(),
+        )
         sample.validate().throwIfAny()
         samples.update(sample)
         sample
@@ -89,11 +108,5 @@ class DefaultSampleService(
         if (!samples.delete(id)) throw NotFoundException(EntityKind.SAMPLE, id)
     }
 
-    private fun SampleInput.applyTo(sample: Sample) = sample.copy(
-        takenAt = takenAt,
-        temperatureC = temperatureC,
-        ph = ph,
-        brix = brix,
-        note = note.trimToNull(),
-    )
+    private fun SampleInput.normalized() = copy(note = note.trimToNull())
 }

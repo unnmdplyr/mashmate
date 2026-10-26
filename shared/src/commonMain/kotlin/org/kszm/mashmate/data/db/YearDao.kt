@@ -16,6 +16,9 @@ interface YearDao {
     @Query("SELECT * FROM years ORDER BY value DESC")
     fun observeAll(): Flow<List<YearEntity>>
 
+    @Query("SELECT * FROM years ORDER BY value")
+    suspend fun getAll(): List<YearEntity>
+
     @Query("SELECT * FROM years WHERE id = :id")
     suspend fun getById(id: String): YearEntity?
 

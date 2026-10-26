@@ -58,7 +58,18 @@ class DefaultBarrelService(
 
     override suspend fun createBarrel(yearId: String, input: BarrelInput): Barrel {
         val now = clock.now()
-        val barrel = input.applyTo(Barrel(ids.newId(), yearId, "", null, null, null, input.addedAt, now, now))
+        val clean = input.normalized()
+        val barrel = Barrel(
+            id = ids.newId(),
+            yearId = yearId,
+            name = clean.name,
+            note = clean.note,
+            fruitType = clean.fruitType,
+            volumeLiters = clean.volumeLiters,
+            addedAt = clean.addedAt,
+            createdAt = now,
+            updatedAt = now,
+        )
         barrel.validate().throwIfAny()
         transactions.write {
             years.getById(yearId) ?: throw NotFoundException(EntityKind.YEAR, yearId)
@@ -70,7 +81,15 @@ class DefaultBarrelService(
 
     override suspend fun updateBarrel(id: String, input: BarrelInput): Barrel = transactions.write {
         val existing = barrels.getById(id) ?: throw NotFoundException(EntityKind.BARREL, id)
-        val barrel = input.applyTo(existing).copy(updatedAt = clock.now())
+        val clean = input.normalized()
+        val barrel = existing.copy(
+            name = clean.name,
+            note = clean.note,
+            fruitType = clean.fruitType,
+            volumeLiters = clean.volumeLiters,
+            addedAt = clean.addedAt,
+            updatedAt = clock.now(),
+        )
         barrel.validate().throwIfAny()
         requireUniqueName(barrel)
         barrels.update(barrel)
@@ -89,11 +108,9 @@ class DefaultBarrelService(
         if (clash) throw DuplicateBarrelNameException(barrel.yearId, barrel.name)
     }
 
-    private fun BarrelInput.applyTo(barrel: Barrel) = barrel.copy(
+    private fun BarrelInput.normalized() = copy(
         name = name.trim(),
         note = note.trimToNull(),
         fruitType = fruitType.trimToNull(),
-        volumeLiters = volumeLiters,
-        addedAt = addedAt,
     )
 }

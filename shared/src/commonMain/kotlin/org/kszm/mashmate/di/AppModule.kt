@@ -19,6 +19,7 @@ import org.kszm.mashmate.service.IdGenerator
 import org.kszm.mashmate.service.SampleService
 import org.kszm.mashmate.service.TransactionRunner
 import org.kszm.mashmate.service.YearService
+import org.kszm.mashmate.transfer.CsvExporter
 import kotlin.time.Clock
 
 /** The backend. Needs a [MashMateDatabase] from another module (the app's file database, or an in-memory one in tests). */
@@ -38,4 +39,6 @@ val appModule = module {
     singleOf(::DefaultYearService) { bind<YearService>() }
     singleOf(::DefaultBarrelService) { bind<BarrelService>() }
     singleOf(::DefaultSampleService) { bind<SampleService>() }
+
+    singleOf(::CsvExporter)
 }

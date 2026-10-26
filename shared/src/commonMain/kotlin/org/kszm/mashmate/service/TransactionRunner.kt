@@ -4,4 +4,7 @@ package org.kszm.mashmate.service
 interface TransactionRunner {
     /** Runs [block] in a write transaction; rolls back if it throws. */
     suspend fun <R> write(block: suspend () -> R): R
+
+    /** Runs [block] in a read transaction, so several reads see the same state of the data. */
+    suspend fun <R> read(block: suspend () -> R): R
 }

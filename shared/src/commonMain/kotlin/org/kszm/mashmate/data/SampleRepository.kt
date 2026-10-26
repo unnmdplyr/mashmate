@@ -11,6 +11,8 @@ import org.kszm.mashmate.domain.Sample
 interface SampleRepository {
     /** The barrel's samples, oldest first. */
     fun observeByBarrel(barrelId: String): Flow<List<Sample>>
+    /** Every sample of every barrel, oldest first. */
+    suspend fun getAll(): List<Sample>
     suspend fun getById(id: String): Sample?
     suspend fun insert(sample: Sample)
     /** False if the sample did not exist. */
@@ -21,6 +23,7 @@ interface SampleRepository {
 
 class RoomSampleRepository(private val dao: SampleDao) : SampleRepository {
     override fun observeByBarrel(barrelId: String) = dao.observeByBarrel(barrelId).map { samples -> samples.map { it.toDomain() } }
+    override suspend fun getAll() = dao.getAll().map { it.toDomain() }
     override suspend fun getById(id: String) = dao.getById(id)?.toDomain()
     override suspend fun insert(sample: Sample) = dao.insert(sample.toEntity())
     override suspend fun update(sample: Sample) = dao.update(sample.toEntity()) > 0

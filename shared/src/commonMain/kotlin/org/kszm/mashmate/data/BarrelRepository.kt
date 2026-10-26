@@ -13,6 +13,8 @@ interface BarrelRepository {
     fun observeByYear(yearId: String): Flow<List<Barrel>>
     /** The year's barrels as a one-off read, usable inside a transaction. */
     suspend fun getByYear(yearId: String): List<Barrel>
+    /** Every barrel of every year, in the order added. */
+    suspend fun getAll(): List<Barrel>
     suspend fun getById(id: String): Barrel?
     suspend fun insert(barrel: Barrel)
     /** False if the barrel did not exist. */
@@ -24,6 +26,7 @@ interface BarrelRepository {
 class RoomBarrelRepository(private val dao: BarrelDao) : BarrelRepository {
     override fun observeByYear(yearId: String) = dao.observeByYear(yearId).map { barrels -> barrels.map { it.toDomain() } }
     override suspend fun getByYear(yearId: String) = dao.getByYear(yearId).map { it.toDomain() }
+    override suspend fun getAll() = dao.getAll().map { it.toDomain() }
     override suspend fun getById(id: String) = dao.getById(id)?.toDomain()
     override suspend fun insert(barrel: Barrel) = dao.insert(barrel.toEntity())
     override suspend fun update(barrel: Barrel) = dao.update(barrel.toEntity()) > 0

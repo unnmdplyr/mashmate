@@ -7,6 +7,7 @@ import org.kszm.mashmate.data.RoomTransactionRunner
 import org.kszm.mashmate.data.RoomYearRepository
 import org.kszm.mashmate.data.db.MashMateDatabase
 import org.kszm.mashmate.data.db.buildMashMateDatabase
+import org.kszm.mashmate.transfer.CsvExporter
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -35,6 +36,7 @@ class ServiceFixture(transactionsFor: (MashMateDatabase) -> TransactionRunner = 
     val years: YearService = DefaultYearService(yearRepository, transactions, clock, ids)
     val barrels: BarrelService = DefaultBarrelService(yearRepository, barrelRepository, transactions, clock, ids)
     val samples: SampleService = DefaultSampleService(barrelRepository, sampleRepository, transactions, clock, ids)
+    val csvExporter = CsvExporter(yearRepository, barrelRepository, sampleRepository, transactions)
 
     fun close() = database.close()
 }

@@ -21,6 +21,9 @@ interface SampleDao {
     @Query("SELECT * FROM samples WHERE barrelId = :barrelId ORDER BY takenAt, createdAt")
     fun observeByBarrel(barrelId: String): Flow<List<SampleEntity>>
 
+    @Query("SELECT * FROM samples ORDER BY takenAt, createdAt, id")
+    suspend fun getAll(): List<SampleEntity>
+
     @Query("SELECT * FROM samples WHERE id = :id")
     suspend fun getById(id: String): SampleEntity?
 

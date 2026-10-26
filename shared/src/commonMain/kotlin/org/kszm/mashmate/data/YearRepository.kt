@@ -11,6 +11,8 @@ import org.kszm.mashmate.domain.Year
 interface YearRepository {
     /** All years, newest first. */
     fun observeAll(): Flow<List<Year>>
+    /** Every year, oldest first. */
+    suspend fun getAll(): List<Year>
     suspend fun getById(id: String): Year?
     suspend fun getByValue(value: Int): Year?
     suspend fun insert(year: Year)
@@ -20,6 +22,7 @@ interface YearRepository {
 
 class RoomYearRepository(private val dao: YearDao) : YearRepository {
     override fun observeAll() = dao.observeAll().map { years -> years.map { it.toDomain() } }
+    override suspend fun getAll() = dao.getAll().map { it.toDomain() }
     override suspend fun getById(id: String) = dao.getById(id)?.toDomain()
     override suspend fun getByValue(value: Int) = dao.getByValue(value)?.toDomain()
     override suspend fun insert(year: Year) = dao.insert(year.toEntity())
