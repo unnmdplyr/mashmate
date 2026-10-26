@@ -39,6 +39,11 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
 - **ABV**: estimated on read, never stored. Starting Brix = the barrel's earliest sample that has a Brix value.
   Refractometer correction: Terrill formula.
 - **Import** merges into existing data. CSV: one file per table. XLSX: one workbook with the sheets Years, Barrels, Samples.
+  - A year matches by id, otherwise by value; an existing year is never changed.
+  - A barrel matches by id, otherwise by name within its year (ignoring case); a sample matches by id.
+    A matched row is overwritten only if the imported one is newer (`updatedAt`).
+  - Unmatched rows are added with their ids and timestamps. Children follow a matched parent.
+  - All or nothing: any problem (unreadable value, broken rule, unknown reference) cancels the whole import.
 - **CSV layout**: `years.csv`, `barrels.csv`, `samples.csv`; header row with the field names, comma separated,
   UTF-8, RFC 4180 quoting. Times in ISO 8601 UTC (`2026-09-28T08:10:00Z`), decimals with a dot, empty field = no value.
 
