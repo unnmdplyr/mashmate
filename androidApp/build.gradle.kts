@@ -18,6 +18,14 @@ dependencies {
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.kotlin.test)
+    // Does FastExcel work on Android? The reader needs the StAX API, which Android lacks.
+    androidTestImplementation(libs.fastexcel)
+    androidTestImplementation(libs.fastexcel.reader)
+    androidTestImplementation(libs.stax.api)
 }
 
 android {
@@ -30,6 +38,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {
         resources {

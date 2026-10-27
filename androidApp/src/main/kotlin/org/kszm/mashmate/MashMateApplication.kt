@@ -5,7 +5,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
 import org.kszm.mashmate.di.appModule
-import org.kszm.mashmate.di.databaseModule
+import org.kszm.mashmate.di.platformModule
 
 class MashMateApplication : Application() {
     override fun onCreate() {
@@ -13,7 +13,7 @@ class MashMateApplication : Application() {
         startKoin {
             androidLogger()
             androidContext(this@MashMateApplication)
-            modules(databaseModule, appModule)
+            modules(platformModule, appModule)
         }
     }
 }

@@ -29,6 +29,9 @@ kotlin {
     }
 
     sourceSets {
+        androidMain.dependencies {
+            implementation(libs.fastexcel)
+        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -49,6 +52,7 @@ kotlin {
             implementation(libs.koin.test)
             // The Android variant only ships native SQLite for devices; host tests need the desktop natives.
             implementation(libs.sqlite.bundled.jvm)
+            implementation(libs.fastexcel.reader)
         }
     }
 }

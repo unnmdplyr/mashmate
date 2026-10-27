@@ -23,7 +23,7 @@ import org.kszm.mashmate.transfer.CsvExporter
 import org.kszm.mashmate.transfer.CsvImporter
 import kotlin.time.Clock
 
-/** The backend. Needs a [MashMateDatabase] from another module (the app's file database, or an in-memory one in tests). */
+/** The backend. Needs a [MashMateDatabase] from another module (the platform module, or an in-memory one in tests). */
 val appModule = module {
     single<Clock> { Clock.System }
     single { IdGenerator.Uuids }
