@@ -17,13 +17,18 @@ class DuplicateYearException(val value: Int) :
 class DuplicateBarrelNameException(val yearId: String, val name: String) :
     MashMateException("Barrel name already used in the year: $name")
 
-/** Why an import was rejected. Nothing is imported when this is thrown. */
-class ImportException(val file: String, val row: Int?, val problem: ImportProblem) :
-    MashMateException("Import failed in $file${row?.let { " row $it" }.orEmpty()}: $problem")
+/**
+ * Why an import was rejected. Nothing is imported when this is thrown.
+ * [file] is the CSV file or XLSX sheet the problem is in, or null when the whole XLSX workbook is unreadable.
+ */
+class ImportException(val file: String?, val row: Int?, val problem: ImportProblem) :
+    MashMateException("Import failed${file?.let { " in $it" }.orEmpty()}${row?.let { " row $it" }.orEmpty()}: $problem")
 
 sealed interface ImportProblem {
-    /** Not readable as CSV, e.g. a row with a different number of fields. */
+    /** Not readable as CSV or XLSX, e.g. a CSV row with a different number of fields or a damaged workbook. */
     data class MalformedFile(val detail: String) : ImportProblem
+    /** The XLSX workbook has no sheet with this name. */
+    data class MissingSheet(val sheet: String) : ImportProblem
     data class MissingColumn(val column: String) : ImportProblem
     /** A value that cannot be read, e.g. text in a number column or a badly formatted time. */
     data class InvalidValue(val column: String, val value: String) : ImportProblem

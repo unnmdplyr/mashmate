@@ -22,7 +22,7 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
 | DI | Koin |
 | Backend boundary | Kotlin service interfaces (YearService, BarrelService, SampleService). No HTTP server |
 | CSV | kotlin-csv |
-| XLSX | FastExcel (dhatim), after an Android spike |
+| XLSX | FastExcel (dhatim), after an Android spike; its reader needs the StAX API (stax-api 1.0-2, used under CDDL 1.0) |
 | Testing | kotlin-test (JUnit), koin-test, Robolectric, Turbine, kotlinx-coroutines-test |
 | minSdk / target | 26 / latest |
 

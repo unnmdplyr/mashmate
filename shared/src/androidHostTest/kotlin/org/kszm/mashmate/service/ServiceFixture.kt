@@ -10,6 +10,7 @@ import org.kszm.mashmate.data.db.buildMashMateDatabase
 import org.kszm.mashmate.transfer.CsvExporter
 import org.kszm.mashmate.transfer.CsvImporter
 import org.kszm.mashmate.transfer.XlsxExporter
+import org.kszm.mashmate.transfer.XlsxImporter
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -41,6 +42,7 @@ class ServiceFixture(transactionsFor: (MashMateDatabase) -> TransactionRunner = 
     val csvExporter = CsvExporter(yearRepository, barrelRepository, sampleRepository, transactions)
     val csvImporter = CsvImporter(yearRepository, barrelRepository, sampleRepository, transactions)
     val xlsxExporter = XlsxExporter(yearRepository, barrelRepository, sampleRepository, transactions)
+    val xlsxImporter = XlsxImporter(yearRepository, barrelRepository, sampleRepository, transactions)
 
     fun close() = database.close()
 }

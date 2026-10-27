@@ -7,8 +7,9 @@ import org.koin.dsl.module
 import org.kszm.mashmate.data.db.MashMateDatabase
 import org.kszm.mashmate.data.db.buildMashMateDatabase
 import org.kszm.mashmate.transfer.XlsxExporter
+import org.kszm.mashmate.transfer.XlsxImporter
 
-/** Android-only parts: the database file in the app's private storage, and XLSX export. Needs the Android context. */
+/** Android-only parts: the database file in the app's private storage, and XLSX export and import. Needs the Android context. */
 val platformModule = module {
     single {
         val context = get<Context>()
@@ -16,4 +17,5 @@ val platformModule = module {
             .buildMashMateDatabase()
     }
     singleOf(::XlsxExporter)
+    singleOf(::XlsxImporter)
 }

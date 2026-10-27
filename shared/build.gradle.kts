@@ -31,6 +31,9 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(libs.fastexcel)
+            implementation(libs.fastexcel.reader)
+            // FastExcel's reader needs the StAX API, which Android lacks. Used under CDDL 1.0, see THIRD_PARTY_NOTICES.md.
+            implementation(libs.stax.api)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -52,7 +55,6 @@ kotlin {
             implementation(libs.koin.test)
             // The Android variant only ships native SQLite for devices; host tests need the desktop natives.
             implementation(libs.sqlite.bundled.jvm)
-            implementation(libs.fastexcel.reader)
         }
     }
 }
