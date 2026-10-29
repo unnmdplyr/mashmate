@@ -23,6 +23,10 @@ kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
+        // The bundled fonts are Compose resources, packaged as Android assets.
+        androidResources {
+            enable = true
+        }
         withHostTest {
             isIncludeAndroidResources = true
         }
@@ -40,6 +44,8 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.uiToolingPreview)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.components.resources)
             implementation(libs.koin.core)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.room.runtime)
@@ -66,4 +72,8 @@ room3 {
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
     add("kspAndroid", libs.room.compiler)
+}
+
+compose.resources {
+    packageOfResClass = "org.kszm.mashmate.resources"
 }
