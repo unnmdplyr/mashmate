@@ -18,6 +18,10 @@ object MashColors {
     val TileLabel = Color(0xFF3A4741)
     val Divider = Color(0xFFC9CCC6)
     val ChartGrid = Color(0xFFD5D8D1)
+    /** Secondary text on [Primary]. */
+    val OnPrimaryMuted = Color(0xFFD5E0DA)
+    /** The blue-grey info banners. */
+    val Info = Color(0xFF4A6B7B)
     val Error = Color(0xFFB42318)
     val ErrorContainer = Color(0xFFFBEAE8)
 }

@@ -25,6 +25,13 @@ class AppModuleTest {
         appModule.verify(extraTypes = listOf(MashMateDatabase::class))
     }
 
+    @OptIn(KoinExperimentalAPI::class)
+    @Test
+    fun uiModuleDefinitionsCanBeResolved() {
+        // The services and the clock come from appModule.
+        uiModule.verify(extraTypes = listOf(YearService::class, Clock::class))
+    }
+
     @Test
     fun servicesWorkWhenWiredByKoin() = runTest {
         val testDatabase = module {

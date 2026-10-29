@@ -1,22 +1,83 @@
 package org.kszm.mashmate
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import org.kszm.mashmate.ui.home.HomeScreen
+import org.kszm.mashmate.ui.navigation.BottomBarClearance
+import org.kszm.mashmate.ui.navigation.HomeRoute
+import org.kszm.mashmate.ui.navigation.MainBottomBar
+import org.kszm.mashmate.ui.navigation.SettingsRoute
+import org.kszm.mashmate.ui.navigation.Tab
+import org.kszm.mashmate.ui.navigation.routeSaving
+import org.kszm.mashmate.ui.navigation.tab
+import org.kszm.mashmate.ui.settings.SettingsScreen
 import org.kszm.mashmate.ui.theme.MashMateTheme
-import org.kszm.mashmate.ui.theme.ThemeGallery
 
-// Shows the theme gallery until the screens exist (step 16).
+/**
+ * The app: screens on a back stack that starts with Home, and the floating bottom bar over the tab screens.
+ * Home always stays at the bottom of the stack, so Back from Settings returns to Home.
+ */
 @Composable
-@Preview
 fun App() {
     MashMateTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            ThemeGallery(Modifier.safeDrawingPadding())
+            val backStack = rememberNavBackStack(routeSaving, HomeRoute)
+            val tabPadding = tabScreenPadding()
+            Box {
+                NavDisplay(
+                    backStack = backStack,
+                    onBack = { backStack.removeLastOrNull() },
+                    entryDecorators = listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        rememberViewModelStoreNavEntryDecorator(),
+                    ),
+                    entryProvider = entryProvider {
+                        entry<HomeRoute> { HomeScreen(tabPadding) }
+                        entry<SettingsRoute> { SettingsScreen(tabPadding) }
+                    },
+                )
+                val tab = backStack.lastOrNull()?.tab()
+                if (tab != null) {
+                    MainBottomBar(tab, onSelect = { backStack.showTab(it) }, Modifier.align(Alignment.BottomCenter))
+                }
+            }
         }
     }
+}
+
+private fun NavBackStack<NavKey>.showTab(tab: Tab) {
+    while (size > 1) removeAt(lastIndex)
+    if (tab == Tab.SETTINGS) add(SettingsRoute)
+}
+
+/** The system bars' insets, plus room for the bottom bar. */
+@Composable
+private fun tabScreenPadding(): PaddingValues {
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = insets.calculateStartPadding(direction),
+        top = insets.calculateTopPadding(),
+        end = insets.calculateEndPadding(direction),
+        bottom = insets.calculateBottomPadding() + BottomBarClearance,
+    )
 }

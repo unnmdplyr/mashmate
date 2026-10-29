@@ -21,6 +21,7 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
 | Async | kotlinx-coroutines + Flow |
 | DI | Koin |
 | Backend boundary | Kotlin service interfaces (YearService, BarrelService, SampleService). No HTTP server |
+| Navigation | Navigation 3 (Compose Multiplatform), ViewModels injected by Koin |
 | CSV | kotlin-csv |
 | UI look | Material 3 themed after the HTML mockup; fonts Bricolage Grotesque + IBM Plex Mono (SIL OFL 1.1, bundled), Lucide icons (ISC) |
 | XLSX | FastExcel (dhatim), after an Android spike; its reader needs the StAX API (stax-api 1.0-2, used under CDDL 1.0) |
