@@ -27,21 +27,36 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
+import org.kszm.mashmate.domain.Barrel
 import org.kszm.mashmate.domain.Year
 import org.kszm.mashmate.ui.components.AddPillChip
+import org.kszm.mashmate.ui.components.CircleIconButton
 import org.kszm.mashmate.ui.components.InfoBanner
 import org.kszm.mashmate.ui.components.MashCard
 import org.kszm.mashmate.ui.components.PillChip
 import org.kszm.mashmate.ui.components.SectionLabel
+import org.kszm.mashmate.ui.format.rememberTimeZone
 import org.kszm.mashmate.ui.icons.LucideIcons
 import org.kszm.mashmate.ui.theme.MashColors
 import org.kszm.mashmate.ui.theme.MashMateTheme
 import kotlin.time.Instant
 
 @Composable
-fun HomeScreen(contentPadding: PaddingValues, viewModel: HomeViewModel = koinViewModel()) {
+fun HomeScreen(
+    contentPadding: PaddingValues,
+    onOpenBarrel: (barrelId: String) -> Unit,
+    onAddBarrel: (yearId: String) -> Unit,
+    viewModel: HomeViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeContent(state, contentPadding, onSelectYear = viewModel::selectYear, onAddCurrentYear = viewModel::addCurrentYear)
+    HomeContent(
+        state,
+        contentPadding,
+        onSelectYear = viewModel::selectYear,
+        onAddCurrentYear = viewModel::addCurrentYear,
+        onOpenBarrel = onOpenBarrel,
+        onAddBarrel = onAddBarrel,
+    )
 }
 
 @Composable
@@ -50,7 +65,10 @@ private fun HomeContent(
     contentPadding: PaddingValues,
     onSelectYear: (String) -> Unit,
     onAddCurrentYear: () -> Unit,
+    onOpenBarrel: (String) -> Unit,
+    onAddBarrel: (String) -> Unit,
 ) {
+    val timeZone = rememberTimeZone()
     Column(
         Modifier
             .fillMaxSize()
@@ -59,9 +77,15 @@ private fun HomeContent(
             .padding(horizontal = 16.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            SectionLabel("Mash log")
-            Text("MashMate", style = MaterialTheme.typography.displaySmall)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SectionLabel("Mash log")
+                Text("MashMate", style = MaterialTheme.typography.displaySmall)
+            }
+            val selected = state.selectedYear
+            if (selected != null) {
+                CircleIconButton(LucideIcons.Plus, "Add barrel", onClick = { onAddBarrel(selected.id) }, filled = true)
+            }
         }
         if (state.loading) return@Column
 
@@ -82,14 +106,18 @@ private fun HomeContent(
 
         val selected = state.selectedYear
         if (selected != null) {
-            SectionLabel("Barrels · ${selected.value}", Modifier.padding(start = 4.dp, top = 14.dp))
-            // Step 17 replaces this with the barrel list.
-            MashCard(Modifier.fillMaxWidth()) {
-                Text(
-                    "The barrels of ${selected.value} will be listed here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            SectionLabel("Barrels · ${state.barrels.size}", Modifier.padding(start = 4.dp, top = 14.dp))
+            for (barrel in state.barrels) {
+                BarrelCard(barrel, timeZone, onClick = { onOpenBarrel(barrel.id) })
+            }
+            if (state.barrels.isEmpty()) {
+                MashCard(Modifier.fillMaxWidth()) {
+                    Text(
+                        "No barrels in ${selected.value} yet. Add one with +.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
@@ -125,8 +153,13 @@ private fun StartSeasonCard(year: Int, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
+private val previewTime = Instant.parse("2026-09-28T06:00:00Z")
+
 private fun previewYear(value: Int) =
     Year("y$value", value, Instant.parse("$value-01-01T00:00:00Z"), Instant.parse("$value-01-01T00:00:00Z"))
+
+private fun previewBarrel(name: String, fruit: String?, liters: Int?) =
+    Barrel(name, "y2026", name, null, fruit, liters, previewTime, previewTime, previewTime)
 
 @Preview
 @Composable
@@ -134,7 +167,8 @@ private fun HomeWithCurrentYearPreview() {
     MashMateTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             val years = listOf(previewYear(2026), previewYear(2025), previewYear(2024))
-            HomeContent(HomeState(years, years.first(), 2026, loading = false), PaddingValues(), {}, {})
+            val barrels = listOf(previewBarrel("Plum 1", "Plum", 200), previewBarrel("Apricot", "Apricot", 120), previewBarrel("Pear", null, null))
+            HomeContent(HomeState(years, years.first(), barrels, 2026, loading = false), PaddingValues(), {}, {}, {}, {})
         }
     }
 }
@@ -145,7 +179,7 @@ private fun HomeNewSeasonPreview() {
     MashMateTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             val years = listOf(previewYear(2025), previewYear(2024))
-            HomeContent(HomeState(years, years.first(), 2026, loading = false), PaddingValues(), {}, {})
+            HomeContent(HomeState(years, years.first(), emptyList(), 2026, loading = false), PaddingValues(), {}, {}, {}, {})
         }
     }
 }

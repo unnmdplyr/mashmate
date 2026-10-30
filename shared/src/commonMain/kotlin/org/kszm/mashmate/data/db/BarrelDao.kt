@@ -29,6 +29,9 @@ interface BarrelDao {
     @Query("SELECT * FROM barrels WHERE id = :id")
     suspend fun getById(id: String): BarrelEntity?
 
+    @Query("SELECT * FROM barrels WHERE id = :id")
+    fun observeById(id: String): Flow<BarrelEntity?>
+
     /** Returns the number of deleted rows (0 or 1). The barrel's samples are deleted with it. */
     @Query("DELETE FROM barrels WHERE id = :id")
     suspend fun deleteById(id: String): Int

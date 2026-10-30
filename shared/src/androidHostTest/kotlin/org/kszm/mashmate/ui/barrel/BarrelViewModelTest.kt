@@ -1,0 +1,72 @@
+package org.kszm.mashmate.ui.barrel
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.kszm.mashmate.service.BarrelInput
+import org.kszm.mashmate.service.SampleInput
+import org.kszm.mashmate.service.ServiceFixture
+import org.kszm.mashmate.ui.ViewModelScope
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class BarrelViewModelTest {
+
+    private val fixture = ServiceFixture()
+    private val scope = ViewModelScope()
+
+    @AfterTest
+    fun tearDown() {
+        scope.close()
+        fixture.close()
+    }
+
+    private suspend fun createBarrel(name: String = "Plum 1"): String {
+        val year = fixture.years.createYear(2026)
+        return fixture.barrels.createBarrel(year.id, BarrelInput(name = name, addedAt = fixture.clock.now)).id
+    }
+
+    private fun viewModel(barrelId: String) = scope.track(BarrelViewModel(barrelId, fixture.barrels, fixture.samples))
+
+    @Test
+    fun showsTheBarrelAndItsSampleCount() = runTest {
+        val id = createBarrel()
+        fixture.samples.createSample(id, SampleInput(takenAt = fixture.clock.now, brix = 18.2))
+        fixture.samples.createSample(id, SampleInput(takenAt = fixture.clock.now, note = "Stirred"))
+
+        val state = viewModel(id).state.first { !it.loading }
+
+        assertEquals("Plum 1", state.barrel?.name)
+        assertEquals(2, state.sampleCount)
+    }
+
+    @Test
+    fun anEditShowsUpRightAway() = runTest {
+        val id = createBarrel()
+        val viewModel = viewModel(id)
+        viewModel.state.first { !it.loading }
+
+        fixture.barrels.updateBarrel(id, BarrelInput(name = "Plum 2", addedAt = fixture.clock.now))
+
+        assertEquals("Plum 2", viewModel.state.first { it.barrel?.name == "Plum 2" }.barrel?.name)
+    }
+
+    @Test
+    fun deletingRemovesTheBarrelAndTheScreenIsGone() = runTest {
+        val id = createBarrel()
+        val viewModel = viewModel(id)
+        viewModel.state.first { !it.loading }
+
+        viewModel.delete()
+
+        assertTrue(viewModel.state.first { it.gone }.gone)
+        assertNull(fixture.barrels.getBarrel(id))
+    }
+
+    @Test
+    fun aMissingBarrelIsGoneAtOnce() = runTest {
+        assertTrue(viewModel("missing").state.first { !it.loading }.gone)
+    }
+}

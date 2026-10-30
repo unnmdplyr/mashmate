@@ -54,6 +54,18 @@ object LucideIcons {
 
     val Info by lazy { icon("Info", circle(12f, 12f, 10f), "M12 16v-4", "M12 8h.01") }
 
+    val ArrowLeft by lazy { icon("ArrowLeft", "m12 19-7-7 7-7", "M19 12H5") }
+
+    val ChevronRight by lazy { icon("ChevronRight", "m9 18 6-6-6-6") }
+
+    val EllipsisVertical by lazy { icon("EllipsisVertical", circle(12f, 5f, 1f), circle(12f, 12f, 1f), circle(12f, 19f, 1f)) }
+
+    val Calendar by lazy {
+        icon("Calendar", "M8 2v4", "M16 2v4", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M3 10h18")
+    }
+
+    val Clock by lazy { icon("Clock", circle(12f, 12f, 10f), "M12 6v6l4 2") }
+
     // SVG <circle> as path data: two half arcs.
     private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
 

@@ -105,6 +105,20 @@ class BarrelServiceTest {
     }
 
     @Test
+    fun anObservedBarrelShowsItsChangesAndItsDeletion() = runTest {
+        val year = fixture.years.createYear(2026)
+        val barrel = service.createBarrel(year.id, input("Plum 1"))
+
+        service.observeBarrel(barrel.id).test {
+            assertEquals("Plum 1", awaitItem()?.name)
+            service.updateBarrel(barrel.id, input("Plum 2"))
+            assertEquals("Plum 2", awaitItem()?.name)
+            service.deleteBarrel(barrel.id)
+            assertNull(awaitItem())
+        }
+    }
+
+    @Test
     fun deleteBarrelRemovesItWithItsSamples() = runTest {
         val year = fixture.years.createYear(2026)
         val barrel = service.createBarrel(year.id, input("Plum 1"))

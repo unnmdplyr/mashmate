@@ -13,12 +13,24 @@ data object HomeRoute : NavKey
 @Serializable
 data object SettingsRoute : NavKey
 
+@Serializable
+data class BarrelRoute(val barrelId: String) : NavKey
+
+@Serializable
+data class NewBarrelRoute(val yearId: String) : NavKey
+
+@Serializable
+data class EditBarrelRoute(val barrelId: String) : NavKey
+
 /** Every route must be registered here to be saved. */
 internal val routeSaving = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(HomeRoute::class, HomeRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
+            subclass(BarrelRoute::class, BarrelRoute.serializer())
+            subclass(NewBarrelRoute::class, NewBarrelRoute.serializer())
+            subclass(EditBarrelRoute::class, EditBarrelRoute.serializer())
         }
     }
 }

@@ -1,43 +1,32 @@
 package org.kszm.mashmate.ui.home
 
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
+import org.kszm.mashmate.service.BarrelInput
 import org.kszm.mashmate.service.ServiceFixture
+import org.kszm.mashmate.ui.ViewModelScope
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 
 /** The fixture's clock says 2026-09-28, so the current year is 2026. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
     private val fixture = ServiceFixture()
-    private val viewModels = mutableListOf<HomeViewModel>()
-
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val scope = ViewModelScope()
 
     @AfterTest
     fun tearDown() {
-        // Stop the view models' work while the test dispatcher is still there to cancel it on.
-        viewModels.forEach { it.viewModelScope.cancel() }
-        Dispatchers.resetMain()
+        scope.close()
         fixture.close()
     }
 
-    private fun viewModel() = HomeViewModel(fixture.years, fixture.clock, TimeZone.UTC).also { viewModels += it }
+    private fun viewModel() = scope.track(HomeViewModel(fixture.years, fixture.barrels, fixture.clock, TimeZone.UTC))
 
     /** The first state that has loaded and matches [condition]. */
     private suspend fun HomeViewModel.stateWhere(condition: (HomeState) -> Boolean = { true }) =
@@ -111,4 +100,32 @@ class HomeViewModelTest {
 
         assertEquals(2026, viewModel.stateWhere { it.years.size == 1 }.selectedYear?.value)
     }
+
+    @Test
+    fun theSelectedYearsBarrelsAreListed() = runTest {
+        val older = fixture.years.createYear(2025)
+        val current = fixture.years.createYear(2026)
+        fixture.barrels.createBarrel(older.id, barrel("Quince"))
+        fixture.barrels.createBarrel(current.id, barrel("Plum 1"))
+        fixture.barrels.createBarrel(current.id, barrel("Apricot").copy(addedAt = fixture.clock.now))
+        val viewModel = viewModel()
+
+        assertEquals(listOf("Plum 1", "Apricot"), viewModel.stateWhere { it.barrels.size == 2 }.barrels.map { it.name })
+
+        viewModel.selectYear(older.id)
+        assertEquals(listOf("Quince"), viewModel.stateWhere { it.selectedYear == older }.barrels.map { it.name })
+    }
+
+    @Test
+    fun aNewBarrelAppearsInTheList() = runTest {
+        val year = fixture.years.createYear(2026)
+        val viewModel = viewModel()
+        viewModel.stateWhere()
+
+        fixture.barrels.createBarrel(year.id, barrel("Plum 1"))
+
+        assertEquals(listOf("Plum 1"), viewModel.stateWhere { it.barrels.isNotEmpty() }.barrels.map { it.name })
+    }
+
+    private fun barrel(name: String) = BarrelInput(name = name, addedAt = fixture.clock.now - 1.hours)
 }

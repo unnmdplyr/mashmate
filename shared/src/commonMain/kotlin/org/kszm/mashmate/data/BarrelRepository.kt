@@ -16,6 +16,7 @@ interface BarrelRepository {
     /** Every barrel of every year, in the order added. */
     suspend fun getAll(): List<Barrel>
     suspend fun getById(id: String): Barrel?
+    fun observeById(id: String): Flow<Barrel?>
     suspend fun insert(barrel: Barrel)
     /** False if the barrel did not exist. */
     suspend fun update(barrel: Barrel): Boolean
@@ -28,6 +29,7 @@ class RoomBarrelRepository(private val dao: BarrelDao) : BarrelRepository {
     override suspend fun getByYear(yearId: String) = dao.getByYear(yearId).map { it.toDomain() }
     override suspend fun getAll() = dao.getAll().map { it.toDomain() }
     override suspend fun getById(id: String) = dao.getById(id)?.toDomain()
+    override fun observeById(id: String) = dao.observeById(id).map { it?.toDomain() }
     override suspend fun insert(barrel: Barrel) = dao.insert(barrel.toEntity())
     override suspend fun update(barrel: Barrel) = dao.update(barrel.toEntity()) > 0
     override suspend fun delete(id: String) = dao.deleteById(id) > 0

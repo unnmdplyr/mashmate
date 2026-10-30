@@ -27,6 +27,9 @@ interface BarrelService {
 
     suspend fun getBarrel(id: String): Barrel?
 
+    /** The barrel and its later changes; null once it is deleted (or if it never existed). */
+    fun observeBarrel(id: String): Flow<Barrel?>
+
     /**
      * @throws NotFoundException if the year does not exist
      * @throws ValidationException if a field breaks a rule
@@ -55,6 +58,8 @@ class DefaultBarrelService(
     override fun observeBarrels(yearId: String) = barrels.observeByYear(yearId)
 
     override suspend fun getBarrel(id: String) = barrels.getById(id)
+
+    override fun observeBarrel(id: String) = barrels.observeById(id)
 
     override suspend fun createBarrel(yearId: String, input: BarrelInput): Barrel {
         val now = clock.now()

@@ -11,7 +11,9 @@ import org.kszm.mashmate.data.db.MashMateDatabase
 import org.kszm.mashmate.data.db.buildMashMateDatabase
 import org.kszm.mashmate.service.BarrelInput
 import org.kszm.mashmate.service.BarrelService
+import org.kszm.mashmate.service.SampleService
 import org.kszm.mashmate.service.YearService
+import org.kszm.mashmate.ui.barrel.BarrelFormMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -28,8 +30,13 @@ class AppModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun uiModuleDefinitionsCanBeResolved() {
-        // The services and the clock come from appModule.
-        uiModule.verify(extraTypes = listOf(YearService::class, Clock::class))
+        // The services and the clock come from appModule; the screen arguments from parametersOf.
+        uiModule.verify(
+            extraTypes = listOf(
+                YearService::class, BarrelService::class, SampleService::class, Clock::class,
+                String::class, BarrelFormMode::class,
+            ),
+        )
     }
 
     @Test
