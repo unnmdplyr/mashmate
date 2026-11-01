@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,7 +50,9 @@ import org.kszm.mashmate.domain.Barrel
 import org.kszm.mashmate.domain.Field
 import org.kszm.mashmate.domain.ValidationError
 import org.kszm.mashmate.ui.components.CircleIconButton
+import org.kszm.mashmate.ui.components.MashCard
 import org.kszm.mashmate.ui.components.MashTextField
+import org.kszm.mashmate.ui.components.SectionLabel
 import org.kszm.mashmate.ui.format.Formats
 import org.kszm.mashmate.ui.format.rememberTimeZone
 import org.kszm.mashmate.ui.icons.LucideIcons
@@ -81,56 +82,61 @@ fun BarrelFormScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            CircleIconButton(LucideIcons.ArrowLeft, "Back", onClick = onClose)
-            Text(
-                if (mode is BarrelFormMode.New) "New barrel" else "Edit barrel",
-                style = MaterialTheme.typography.headlineMedium,
-            )
+            CircleIconButton(LucideIcons.X, "Close without saving", onClick = onClose)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    if (mode is BarrelFormMode.New) "New barrel" else "Edit barrel",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                form.year?.let { SectionLabel("Year $it") }
+            }
+            Button(onClick = viewModel::save, Modifier.heightIn(min = 48.dp), enabled = !form.loading && !form.saving) {
+                Text("Save")
+            }
         }
         if (form.loading) return@Column
 
-        MashTextField(
-            "Name",
-            form.name,
-            viewModel::onNameChange,
-            maxLength = Barrel.NAME_MAX_LENGTH,
-            error = if (form.duplicateName) "This year already has a barrel with this name." else form.errors[Field.NAME]?.message(),
-            placeholder = "e.g. Plum 1",
-        )
-        MashTextField(
-            "Description (optional)",
-            form.note,
-            viewModel::onNoteChange,
-            maxLength = Barrel.NOTE_MAX_LENGTH,
-            error = form.errors[Field.NOTE]?.message(),
-            placeholder = "e.g. Bistrica plums, destoned",
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MashTextField(
-                "Fruit type (optional)",
-                form.fruitType,
-                viewModel::onFruitTypeChange,
-                Modifier.weight(3f),
-                maxLength = Barrel.FRUIT_TYPE_MAX_LENGTH,
-                error = form.errors[Field.FRUIT_TYPE]?.message(),
-                placeholder = "e.g. Plum",
-            )
-            MashTextField(
-                "Volume",
-                form.volume,
-                viewModel::onVolumeChange,
-                Modifier.weight(2f),
-                hint = "1–1000, optional",
-                error = form.errors[Field.VOLUME_LITERS]?.message(),
-                suffix = "L",
-                keyboardType = KeyboardType.Number,
-            )
-        }
-        AddedAtFields(form.addedAt, timeZone, viewModel::onAddedAtChange)
-
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilledTonalButton(onClick = onClose, Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancel") }
-            Button(onClick = viewModel::save, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !form.saving) { Text("Save") }
+        val year = form.year?.toString() ?: "the year"
+        MashCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                MashTextField(
+                    "Name",
+                    form.name,
+                    viewModel::onNameChange,
+                    maxLength = Barrel.NAME_MAX_LENGTH,
+                    hint = "Unique within $year",
+                    error = if (form.duplicateName) "Already used in $year." else form.errors[Field.NAME]?.message(),
+                    placeholder = "e.g. Plum 1",
+                )
+                MashTextField(
+                    "Description",
+                    form.note,
+                    viewModel::onNoteChange,
+                    maxLength = Barrel.NOTE_MAX_LENGTH,
+                    hint = "Optional",
+                    error = form.errors[Field.NOTE]?.message(),
+                    placeholder = "e.g. Bistrica plums, destoned",
+                )
+                MashTextField(
+                    "Fruit type",
+                    form.fruitType,
+                    viewModel::onFruitTypeChange,
+                    maxLength = Barrel.FRUIT_TYPE_MAX_LENGTH,
+                    hint = "Optional",
+                    error = form.errors[Field.FRUIT_TYPE]?.message(),
+                    placeholder = "e.g. Plum",
+                )
+                MashTextField(
+                    "Volume",
+                    form.volume,
+                    viewModel::onVolumeChange,
+                    hint = "Optional · whole liters, 1–1000",
+                    error = form.errors[Field.VOLUME_LITERS]?.message(),
+                    suffix = "L",
+                    keyboardType = KeyboardType.Number,
+                )
+                AddedAtFields(form.addedAt, timeZone, viewModel::onAddedAtChange)
+            }
         }
     }
 }
@@ -138,7 +144,7 @@ fun BarrelFormScreen(
 private fun ValidationError.message() = when (this) {
     is ValidationError.Required -> "Required."
     is ValidationError.TooLong -> "At most $maxLength characters."
-    is ValidationError.OutOfRange -> "Whole liters from ${min.toInt()} to ${max.toInt()}."
+    is ValidationError.OutOfRange -> "Whole liters, ${min.toInt()}–${max.toInt()}."
     ValidationError.NothingMeasured -> null
 }
 

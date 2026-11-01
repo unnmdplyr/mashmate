@@ -16,5 +16,5 @@ val uiModule = module {
     viewModelOf(::HomeViewModel)
     // Each takes the screen's argument, passed with parametersOf.
     viewModel { params -> BarrelViewModel(params.get(), get(), get()) }
-    viewModel { params -> BarrelFormViewModel(params.get(), get(), get()) }
+    viewModel { params -> BarrelFormViewModel(params.get(), get(), get(), get()) }
 }

@@ -10,16 +10,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,7 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -157,29 +164,77 @@ private fun DetailChip(text: String, color: Color) {
     }
 }
 
-/** Asks before deleting, and says how many samples go with the barrel. */
+/**
+ * Asks before deleting, and says how many samples go with the barrel. The barrel's name stands out from "Delete"
+ * in the title, in red, so it is clear what is being deleted.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DeleteBarrelDialog(name: String, sampleCount: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val samples = when (sampleCount) {
-        0 -> "It has no samples."
-        1 -> "Its 1 sample is deleted with it."
-        else -> "Its $sampleCount samples are deleted with it."
+    val colors = MaterialTheme.colorScheme
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outline),
+            shadowElevation = 8.dp,
+        ) {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Surface(
+                    Modifier.size(52.dp),
+                    shape = CircleShape,
+                    color = Metric.ABV.tint,
+                    contentColor = colors.error,
+                    border = BorderStroke(1.dp, colors.outline),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(LucideIcons.Trash, contentDescription = null, Modifier.size(24.dp))
+                    }
+                }
+                Text(
+                    buildAnnotatedString {
+                        append("Delete ")
+                        withStyle(SpanStyle(color = colors.error)) { append("\u201C$name\u201D") }
+                        append("?")
+                    },
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(deleteMessage(sampleCount), style = MaterialTheme.typography.bodyMedium)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                ) {
+                    FilledTonalButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                        border = BorderStroke(1.dp, colors.outline),
+                    ) { Text("Cancel") }
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+                    ) { Text("Delete") }
+                }
+            }
+        }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Delete $name?", style = MaterialTheme.typography.headlineSmall) },
-        text = { Text("$samples This cannot be undone.", style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-            ) { Text("Delete") }
-        },
-        dismissButton = { FilledTonalButton(onClick = onDismiss) { Text("Cancel") } },
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.large,
-    )
+}
+
+/** "The barrel and all of its **13 samples** will be deleted. …", with the count in bold. */
+private fun deleteMessage(sampleCount: Int) = buildAnnotatedString {
+    val bold = SpanStyle(fontWeight = FontWeight.SemiBold)
+    when (sampleCount) {
+        0 -> append("The barrel will be deleted. It has no samples.")
+        1 -> {
+            append("The barrel and its ")
+            withStyle(bold) { append("1 sample") }
+            append(" will be deleted.")
+        }
+        else -> {
+            append("The barrel and all of its ")
+            withStyle(bold) { append("$sampleCount samples") }
+            append(" will be deleted.")
+        }
+    }
+    append(" This cannot be undone.")
 }

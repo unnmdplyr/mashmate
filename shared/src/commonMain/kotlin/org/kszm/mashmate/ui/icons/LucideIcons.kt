@@ -54,6 +54,19 @@ object LucideIcons {
 
     val Info by lazy { icon("Info", circle(12f, 12f, 10f), "M12 16v-4", "M12 8h.01") }
 
+    val X by lazy { icon("X", "M18 6 6 18", "m6 6 12 12") }
+
+    val Trash by lazy {
+        icon(
+            "Trash",
+            "M10 11v6",
+            "M14 11v6",
+            "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
+            "M3 6h18",
+            "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+        )
+    }
+
     val ArrowLeft by lazy { icon("ArrowLeft", "m12 19-7-7 7-7", "M19 12H5") }
 
     val ChevronRight by lazy { icon("ChevronRight", "m9 18 6-6-6-6") }

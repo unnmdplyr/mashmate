@@ -26,7 +26,7 @@ class BarrelFormViewModelTest {
         fixture.close()
     }
 
-    private fun viewModel(mode: BarrelFormMode) = scope.track(BarrelFormViewModel(mode, fixture.barrels, fixture.clock))
+    private fun viewModel(mode: BarrelFormMode) = scope.track(BarrelFormViewModel(mode, fixture.barrels, fixture.years, fixture.clock))
 
     private suspend fun BarrelFormViewModel.settled() = state.first { !it.loading && !it.saving }
 
@@ -47,10 +47,13 @@ class BarrelFormViewModelTest {
     }
 
     @Test
-    fun aNewBarrelStartsAtTheCurrentTime() = runTest {
+    fun aNewBarrelStartsAtTheCurrentTimeAndShowsItsYear() = runTest {
         val year = fixture.years.createYear(2026)
 
-        assertEquals(fixture.clock.now, viewModel(BarrelFormMode.New(year.id)).settled().addedAt)
+        val state = viewModel(BarrelFormMode.New(year.id)).state.first { it.year != null }
+
+        assertEquals(fixture.clock.now, state.addedAt)
+        assertEquals(2026, state.year)
     }
 
     @Test
@@ -119,6 +122,7 @@ class BarrelFormViewModelTest {
 
         val loaded = viewModel.settled()
         assertEquals(listOf("Plum 1", "", "Plum", "200", addedAt), with(loaded) { listOf(name, note, fruitType, volume, addedAt) })
+        assertEquals(2026, loaded.year)
 
         viewModel.onVolumeChange("")
         viewModel.onNoteChange("Destoned")

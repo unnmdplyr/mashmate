@@ -15,6 +15,7 @@ import org.kszm.mashmate.domain.ValidationError
 import org.kszm.mashmate.domain.ValidationException
 import org.kszm.mashmate.service.BarrelInput
 import org.kszm.mashmate.service.BarrelService
+import org.kszm.mashmate.service.YearService
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -30,6 +31,8 @@ data class BarrelFormState(
     val fruitType: String = "",
     val volume: String = "",
     val addedAt: Instant,
+    /** The year the barrel belongs to, e.g. 2026; null until loaded. */
+    val year: Int? = null,
     /** Per field, the rule the last save broke; cleared when the field is edited. */
     val errors: Map<Field, ValidationError> = emptyMap(),
     val duplicateName: Boolean = false,
@@ -43,6 +46,7 @@ data class BarrelFormState(
 class BarrelFormViewModel(
     private val mode: BarrelFormMode,
     private val barrelService: BarrelService,
+    yearService: YearService,
     clock: Clock,
 ) : ViewModel() {
 
@@ -50,10 +54,17 @@ class BarrelFormViewModel(
     val state: StateFlow<BarrelFormState> = _state.asStateFlow()
 
     init {
-        if (mode is BarrelFormMode.Edit) {
-            viewModelScope.launch {
-                val barrel = barrelService.getBarrel(mode.barrelId)
-                _state.update { if (barrel == null) it.copy(loading = false, done = true) else barrel.toForm(it) }
+        viewModelScope.launch {
+            when (mode) {
+                is BarrelFormMode.New -> {
+                    val year = yearService.getYear(mode.yearId)
+                    _state.update { it.copy(year = year?.value) }
+                }
+                is BarrelFormMode.Edit -> {
+                    val barrel = barrelService.getBarrel(mode.barrelId)
+                    val year = barrel?.let { yearService.getYear(it.yearId) }
+                    _state.update { if (barrel == null) it.copy(loading = false, done = true) else barrel.toForm(it).copy(year = year?.value) }
+                }
             }
         }
     }
