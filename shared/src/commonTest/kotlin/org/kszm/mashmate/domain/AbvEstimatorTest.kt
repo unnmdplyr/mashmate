@@ -29,6 +29,14 @@ class AbvEstimatorTest {
     }
 
     @Test
+    fun noAlcoholWhileTheBrixHasNotDropped() {
+        // The formula alone gives about 1.4 % and 0.2 % for these; nothing has fermented, so it must be 0.
+        assertEquals(0.0, AbvEstimator.estimate(10.3, 10.3))
+        assertEquals(0.0, AbvEstimator.estimate(5.0, 5.0))
+        assertEquals(0.0, AbvEstimator.estimate(10.3, 11.0))
+    }
+
+    @Test
     fun originalBrixIsTheEarliestSampleWithBrix() {
         val samples = listOf(
             sample("2026-09-30T08:00:00Z", brix = 14.1),

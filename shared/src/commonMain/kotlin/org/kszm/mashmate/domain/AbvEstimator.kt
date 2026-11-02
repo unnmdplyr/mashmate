@@ -10,8 +10,13 @@ package org.kszm.mashmate.domain
  */
 object AbvEstimator {
 
-    /** ABV in percent from the original Brix (before fermentation) and the current Brix reading. */
+    /**
+     * ABV in percent from the original Brix (before fermentation) and the current Brix reading.
+     * A current reading that is not below the original means no sugar has fermented yet, so the result is 0:
+     * the formula alone would give up to about 1.4 % there for low original readings (around 5–14 °Bx).
+     */
     fun estimate(originalBrix: Double, currentBrix: Double): Double {
+        if (currentBrix >= originalBrix) return 0.0
         val ri = originalBrix
         val rf = currentBrix
         val originalGravity = 1 + ri / (258.6 - ri / 258.2 * 227.1)
