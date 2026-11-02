@@ -1,6 +1,7 @@
 package org.kszm.mashmate.ui.barrel
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,14 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,22 +38,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.datetime.TimeZone
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.kszm.mashmate.domain.Barrel
+import org.kszm.mashmate.domain.Sample
+import org.kszm.mashmate.ui.components.AbvInfoDialog
 import org.kszm.mashmate.ui.components.CircleIconButton
+import org.kszm.mashmate.ui.components.ConfirmDeleteDialog
 import org.kszm.mashmate.ui.components.MashCard
+import org.kszm.mashmate.ui.components.MetricTile
 import org.kszm.mashmate.ui.components.SectionLabel
 import org.kszm.mashmate.ui.format.Formats
 import org.kszm.mashmate.ui.format.rememberTimeZone
 import org.kszm.mashmate.ui.icons.LucideIcons
+import org.kszm.mashmate.ui.theme.MashColors
 import org.kszm.mashmate.ui.theme.Metric
 
-/** One barrel: its details, and Edit and Delete in the ⋮ menu. Its samples come in step 18. */
+/**
+ * One barrel: its details, the latest values, and its samples, newest first. Edit and Delete are in the ⋮ menu;
+ * a sample opens in a sheet for editing. The chart comes in step 19.
+ */
 @Composable
 fun BarrelScreen(
     barrelId: String,
@@ -64,10 +72,12 @@ fun BarrelScreen(
     viewModel: BarrelViewModel = koinViewModel { parametersOf(barrelId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sampleForm by viewModel.samples.form.collectAsStateWithLifecycle()
     LaunchedEffect(state.gone) {
         if (state.gone) onBack()
     }
     val barrel = state.barrel ?: return
+    val timeZone = rememberTimeZone()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -91,27 +101,116 @@ fun BarrelScreen(
         }
         BarrelDetails(barrel, Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
 
-        SectionLabel("Samples · ${state.sampleCount}", Modifier.padding(start = 4.dp, top = 12.dp))
-        // Step 18 replaces this with the latest values, the chart and the sample list.
-        MashCard(Modifier.fillMaxWidth()) {
-            Text(
-                "The samples will be listed here.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        state.summary.lastSampleAt?.let { last ->
+            SectionLabel("Latest · ${Formats.dateTime(last, timeZone)}", Modifier.padding(start = 4.dp, top = 12.dp))
+            LatestTiles(state.summary)
+        }
+
+        Button(
+            onClick = viewModel.samples::startNew,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 60.dp),
+            shape = RoundedCornerShape(20.dp),
+        ) {
+            Icon(LucideIcons.Plus, contentDescription = null, Modifier.size(22.dp))
+            Text("Add sample", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge)
+        }
+
+        SectionLabel("Samples · ${state.summary.sampleCount}", Modifier.padding(start = 4.dp, top = 12.dp))
+        if (state.samples.isEmpty()) {
+            MashCard(Modifier.fillMaxWidth()) {
+                Text(
+                    "No samples yet. Add the first one with Add sample.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            SampleList(state.samples.map { it.sample }, timeZone, onOpen = viewModel.samples::startEdit)
         }
     }
 
+    sampleForm?.let { form ->
+        SampleSheet(form, barrel.name, state.samples.map { it.sample }, timeZone, viewModel.samples)
+    }
     if (confirmDelete) {
-        DeleteBarrelDialog(
-            barrel.name,
-            state.sampleCount,
+        ConfirmDeleteDialog(
+            subject = barrel.name,
+            message = deleteMessage(state.summary.sampleCount),
             onConfirm = {
                 confirmDelete = false
                 viewModel.delete()
             },
             onDismiss = { confirmDelete = false },
         )
+    }
+}
+
+/** The 2×2 tiles with the newest known values; the ABV tile explains the estimate when tapped. */
+@Composable
+private fun LatestTiles(summary: BarrelSummary) {
+    var showAbvInfo by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetricTile(Metric.TEMPERATURE, "Temperature", summary.temperatureC?.let { "${Formats.temperature(it)} °C" }, Modifier.weight(1f), large = true)
+            MetricTile(Metric.PH, "pH", summary.ph?.let(Formats::ph), Modifier.weight(1f), large = true)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetricTile(Metric.BRIX, "Sugar", summary.brix?.let { "${Formats.brix(it)} °Bx" }, Modifier.weight(1f), large = true)
+            MetricTile(
+                Metric.ABV,
+                "ABV est.",
+                summary.abv?.let(Formats::abv),
+                Modifier.weight(1f),
+                large = true,
+                footnote = summary.originalBrix?.let { "from ${Formats.brix(it)} °Bx start" },
+                onInfo = { showAbvInfo = true },
+            )
+        }
+    }
+    if (showAbvInfo) AbvInfoDialog(onDismiss = { showAbvInfo = false })
+}
+
+/** The samples in one card, newest first: time, the measured values as tinted pills, and the note. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SampleList(samples: List<Sample>, timeZone: TimeZone, onOpen: (Sample) -> Unit) {
+    MashCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)) {
+        samples.forEachIndexed { index, sample ->
+            if (index > 0) HorizontalDivider(color = MashColors.Divider)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = "Edit sample") { onOpen(sample) }
+                    .padding(vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        Formats.dateTime(sample.takenAt, timeZone),
+                        Modifier.weight(1f).padding(end = 4.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    sample.temperatureC?.let { ValuePill("${Formats.temperature(it)} °C", Metric.TEMPERATURE) }
+                    sample.ph?.let { ValuePill("pH ${Formats.ph(it)}", Metric.PH) }
+                    sample.brix?.let { ValuePill("${Formats.brix(it)} °Bx", Metric.BRIX) }
+                }
+                sample.note?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ValuePill(text: String, metric: Metric) {
+    Surface(shape = CircleShape, color = metric.tint) {
+        Text(text, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -161,62 +260,6 @@ private fun DetailChip(text: String, color: Color) {
             Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
         )
-    }
-}
-
-/**
- * Asks before deleting, and says how many samples go with the barrel. The barrel's name stands out from "Delete"
- * in the title, in red, so it is clear what is being deleted.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DeleteBarrelDialog(name: String, sampleCount: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.outline),
-            shadowElevation = 8.dp,
-        ) {
-            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(
-                    Modifier.size(52.dp),
-                    shape = CircleShape,
-                    color = Metric.ABV.tint,
-                    contentColor = colors.error,
-                    border = BorderStroke(1.dp, colors.outline),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(LucideIcons.Trash, contentDescription = null, Modifier.size(24.dp))
-                    }
-                }
-                Text(
-                    buildAnnotatedString {
-                        append("Delete ")
-                        withStyle(SpanStyle(color = colors.error)) { append("\u201C$name\u201D") }
-                        append("?")
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(deleteMessage(sampleCount), style = MaterialTheme.typography.bodyMedium)
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                ) {
-                    FilledTonalButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                        border = BorderStroke(1.dp, colors.outline),
-                    ) { Text("Cancel") }
-                    Button(
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
-                    ) { Text("Delete") }
-                }
-            }
-        }
     }
 }
 

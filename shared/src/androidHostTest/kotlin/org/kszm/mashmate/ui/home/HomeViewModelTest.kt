@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import org.kszm.mashmate.service.BarrelInput
+import org.kszm.mashmate.service.SampleInput
 import org.kszm.mashmate.service.ServiceFixture
 import org.kszm.mashmate.ui.ViewModelScope
 import kotlin.test.AfterTest
@@ -26,7 +27,7 @@ class HomeViewModelTest {
         fixture.close()
     }
 
-    private fun viewModel() = scope.track(HomeViewModel(fixture.years, fixture.barrels, fixture.clock, TimeZone.UTC))
+    private fun viewModel() = scope.track(HomeViewModel(fixture.years, fixture.barrels, fixture.samples, fixture.clock, TimeZone.UTC))
 
     /** The first state that has loaded and matches [condition]. */
     private suspend fun HomeViewModel.stateWhere(condition: (HomeState) -> Boolean = { true }) =
@@ -110,10 +111,10 @@ class HomeViewModelTest {
         fixture.barrels.createBarrel(current.id, barrel("Apricot").copy(addedAt = fixture.clock.now))
         val viewModel = viewModel()
 
-        assertEquals(listOf("Plum 1", "Apricot"), viewModel.stateWhere { it.barrels.size == 2 }.barrels.map { it.name })
+        assertEquals(listOf("Plum 1", "Apricot"), viewModel.stateWhere { it.barrels.size == 2 }.barrels.map { it.barrel.name })
 
         viewModel.selectYear(older.id)
-        assertEquals(listOf("Quince"), viewModel.stateWhere { it.selectedYear == older }.barrels.map { it.name })
+        assertEquals(listOf("Quince"), viewModel.stateWhere { it.selectedYear == older }.barrels.map { it.barrel.name })
     }
 
     @Test
@@ -124,8 +125,22 @@ class HomeViewModelTest {
 
         fixture.barrels.createBarrel(year.id, barrel("Plum 1"))
 
-        assertEquals(listOf("Plum 1"), viewModel.stateWhere { it.barrels.isNotEmpty() }.barrels.map { it.name })
+        assertEquals(listOf("Plum 1"), viewModel.stateWhere { it.barrels.isNotEmpty() }.barrels.map { it.barrel.name })
     }
 
     private fun barrel(name: String) = BarrelInput(name = name, addedAt = fixture.clock.now - 1.hours)
+
+    @Test
+    fun eachBarrelShowsItsSampleCountAndLatestValues() = runTest {
+        val year = fixture.years.createYear(2026)
+        val barrel = fixture.barrels.createBarrel(year.id, barrel("Plum 1"))
+        val viewModel = viewModel()
+        viewModel.stateWhere { it.barrels.isNotEmpty() }
+
+        fixture.samples.createSample(barrel.id, SampleInput(takenAt = fixture.clock.now - 1.hours, brix = 18.2))
+        fixture.samples.createSample(barrel.id, SampleInput(takenAt = fixture.clock.now, temperatureC = 19.0))
+
+        val summary = viewModel.stateWhere { it.barrels.single().summary.sampleCount == 2 }.barrels.single().summary
+        assertEquals(listOf(19.0, 18.2), listOf(summary.temperatureC, summary.brix))
+    }
 }

@@ -16,9 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -27,7 +29,8 @@ import org.kszm.mashmate.ui.theme.MashColors
 /**
  * A labelled single-line field in the mockup's style: off-white, outlined, 14 dp corners.
  * With [maxLength], longer input is cut off and a "3/16" counter is shown. [error] turns the field red and
- * replaces [hint] under it. [suffix] is a unit after the value, e.g. "L".
+ * replaces [hint] under it. [suffix] is a unit after the value, e.g. "L". [containerColor] fills the field
+ * (e.g. a metric's tint); the theme's background by default.
  */
 @Composable
 fun MashTextField(
@@ -41,6 +44,8 @@ fun MashTextField(
     suffix: String? = null,
     placeholder: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
+    containerColor: Color = MaterialTheme.colorScheme.background,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -58,7 +63,7 @@ fun MashTextField(
                 .fillMaxWidth()
                 .semantics { if (error != null) error(error) },
             singleLine = true,
-            textStyle = typography.bodyMedium.copy(color = colors.onSurface),
+            textStyle = textStyle.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(
                 capitalization = if (keyboardType == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
@@ -68,7 +73,7 @@ fun MashTextField(
                 Row(
                     Modifier
                         .heightIn(min = 48.dp)
-                        .background(if (error != null) MashColors.ErrorContainer else colors.background, MaterialTheme.shapes.small)
+                        .background(if (error != null) MashColors.ErrorContainer else containerColor, MaterialTheme.shapes.small)
                         .border(1.dp, if (error != null) colors.error else colors.outline, MaterialTheme.shapes.small)
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

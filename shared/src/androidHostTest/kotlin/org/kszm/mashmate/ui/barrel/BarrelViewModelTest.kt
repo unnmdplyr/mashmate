@@ -28,7 +28,7 @@ class BarrelViewModelTest {
         return fixture.barrels.createBarrel(year.id, BarrelInput(name = name, addedAt = fixture.clock.now)).id
     }
 
-    private fun viewModel(barrelId: String) = scope.track(BarrelViewModel(barrelId, fixture.barrels, fixture.samples))
+    private fun viewModel(barrelId: String) = scope.track(BarrelViewModel(barrelId, fixture.barrels, fixture.samples, fixture.clock))
 
     @Test
     fun showsTheBarrelAndItsSampleCount() = runTest {
@@ -39,7 +39,9 @@ class BarrelViewModelTest {
         val state = viewModel(id).state.first { !it.loading }
 
         assertEquals("Plum 1", state.barrel?.name)
-        assertEquals(2, state.sampleCount)
+        assertEquals(2, state.summary.sampleCount)
+        // Newest first; both were taken at the same time, so the later created one comes first.
+        assertEquals(listOf("Stirred", null), state.samples.map { it.sample.note })
     }
 
     @Test

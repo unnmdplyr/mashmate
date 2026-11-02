@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import org.kszm.mashmate.domain.Barrel
 import org.kszm.mashmate.domain.Year
+import org.kszm.mashmate.ui.barrel.BarrelSummary
 import org.kszm.mashmate.ui.components.AddPillChip
 import org.kszm.mashmate.ui.components.CircleIconButton
 import org.kszm.mashmate.ui.components.InfoBanner
@@ -107,8 +108,8 @@ private fun HomeContent(
         val selected = state.selectedYear
         if (selected != null) {
             SectionLabel("Barrels · ${state.barrels.size}", Modifier.padding(start = 4.dp, top = 14.dp))
-            for (barrel in state.barrels) {
-                BarrelCard(barrel, timeZone, onClick = { onOpenBarrel(barrel.id) })
+            for (item in state.barrels) {
+                BarrelCard(item, timeZone, onClick = { onOpenBarrel(item.barrel.id) })
             }
             if (state.barrels.isEmpty()) {
                 MashCard(Modifier.fillMaxWidth()) {
@@ -167,7 +168,12 @@ private fun HomeWithCurrentYearPreview() {
     MashMateTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             val years = listOf(previewYear(2026), previewYear(2025), previewYear(2024))
-            val barrels = listOf(previewBarrel("Plum 1", "Plum", 200), previewBarrel("Apricot", "Apricot", 120), previewBarrel("Pear", null, null))
+            val sampled = BarrelSummary(13, previewTime, 17.2, 3.36, 4.9, 7.6, 18.2)
+            val barrels = listOf(
+                BarrelItem(previewBarrel("Plum 1", "Plum", 200), sampled),
+                BarrelItem(previewBarrel("Apricot", "Apricot", 120), sampled.copy(sampleCount = 1, ph = null)),
+                BarrelItem(previewBarrel("Pear", null, null), BarrelSummary.Empty),
+            )
             HomeContent(HomeState(years, years.first(), barrels, 2026, loading = false), PaddingValues(), {}, {}, {}, {})
         }
     }

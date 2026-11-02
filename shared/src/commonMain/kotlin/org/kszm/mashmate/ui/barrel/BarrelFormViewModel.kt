@@ -119,11 +119,3 @@ class BarrelFormViewModel(
         loading = false,
     )
 }
-
-private val ValidationError.field: Field?
-    get() = when (this) {
-        is ValidationError.Required -> field
-        is ValidationError.TooLong -> field
-        is ValidationError.OutOfRange -> field
-        ValidationError.NothingMeasured -> null
-    }
