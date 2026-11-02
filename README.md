@@ -78,3 +78,16 @@ UI requirements:
 - MCP server for statistics: first an existing SQLite MCP server on an exported database file on the PC;
   later, if needed, a JVM MCP server that reuses the shared domain code. To keep this easy, domain and
   statistics code stays free of Android dependencies, and statistics live in a separate `StatisticsService`.
+- Distilled barrels (after step 20, as a backend step and a UI step): the user marks a barrel as distilled with
+  "Mark as distilled…" in the barrel screen's ⋮ menu; a confirmation shows the last Brix and ABV estimate and
+  asks for the distillation date. The app never closes a barrel on its own (a "looks finished" hint may suggest it).
+  - A distilled barrel is read only: its samples cannot be added, changed or deleted one by one, and the barrel
+    cannot be edited. Deleting the whole barrel with its samples stays possible. The services enforce this,
+    so an import cannot get around it.
+  - The barrel gets a nullable `distilledAt`; it goes into the CSV/XLSX files too. No database migration: the app
+    is not installed anywhere yet, so the schema is changed in place and the database recreated.
+  - UI: the barrel's card turns grey with uncoloured tiles and a "Distilled" chip, below the active barrels; the
+    barrel screen shows a read-only banner and no Add sample. Mockup: the "Distilled barrel" screens.
+  - Open questions: can it be reopened (suggested: yes, with a confirmation); the word (Distilled, Closed,
+    Finished); anything else to record at distillation (note, amount and strength of the distillate); whether an
+    import touching a distilled barrel is ignored or cancels the whole import.
