@@ -35,6 +35,15 @@ object Formats {
     /** "200 L"; whole liters only. */
     fun liters(volume: Int) = "$volume L"
 
+    /** "Sep 28": the date without the year, e.g. on a chart axis. */
+    fun shortDate(instant: Instant, timeZone: TimeZone): String = shortDate.format(instant.toLocalDateTime(timeZone))
+
+    private val shortDate = LocalDateTime.Format {
+        monthName(MonthNames.ENGLISH_ABBREVIATED)
+        char(' ')
+        day(Padding.NONE)
+    }
+
     /** "Oct 18, 08:40": the date without the year, and the time. */
     fun dateTime(instant: Instant, timeZone: TimeZone): String = dateTime.format(instant.toLocalDateTime(timeZone))
 

@@ -61,7 +61,7 @@ import org.kszm.mashmate.ui.theme.Metric
 
 /**
  * One barrel: its details, the latest values, and its samples, newest first. Edit and Delete are in the ⋮ menu;
- * a sample opens in a sheet for editing. The chart comes in step 19.
+ * a sample opens in a sheet for editing. The chart shows one metric over time.
  */
 @Composable
 fun BarrelScreen(
@@ -104,6 +104,7 @@ fun BarrelScreen(
         state.summary.lastSampleAt?.let { last ->
             SectionLabel("Latest · ${Formats.dateTime(last, timeZone)}", Modifier.padding(start = 4.dp, top = 12.dp))
             LatestTiles(state.summary)
+            BarrelChart(state.samples.asReversed(), timeZone, Modifier.padding(top = 6.dp))
         }
 
         Button(
