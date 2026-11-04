@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -21,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -127,9 +127,17 @@ fun SampleSheet(
                 Button(onClick = editor::save, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !form.saving) { Text("Save") }
             }
             if (form.sampleId != null) {
-                TextButton(onClick = { confirmDelete = true }, Modifier.align(Alignment.CenterHorizontally)) {
-                    Icon(LucideIcons.Trash, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
-                    Text("  Delete sample", color = MaterialTheme.colorScheme.error)
+                // Set a little apart from Cancel / Save, so it does not read as a third choice of that row.
+                Button(
+                    onClick = { confirmDelete = true },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Icon(LucideIcons.Trash, contentDescription = null, Modifier.size(20.dp))
+                    Text("Delete sample", Modifier.padding(start = 8.dp))
                 }
             }
         }
