@@ -3,6 +3,7 @@ package org.kszm.mashmate.ui.barrel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -127,10 +128,12 @@ fun SampleSheet(
                 Button(onClick = editor::save, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !form.saving) { Text("Save") }
             }
             if (form.sampleId != null) {
-                // Set a little apart from Cancel / Save, so it does not read as a third choice of that row.
+                // Set a little apart from Cancel / Save, so it does not read as a third choice of that row;
+                // only as wide as its icon and text.
                 Button(
                     onClick = { confirmDelete = true },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).heightIn(min = 52.dp),
+                    contentPadding = PaddingValues(horizontal = 24.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
