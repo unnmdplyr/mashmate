@@ -24,6 +24,8 @@ object MashColors {
     val Info = Color(0xFF4A6B7B)
     val Error = Color(0xFFB42318)
     val ErrorContainer = Color(0xFFFBEAE8)
+    /** Behind a check mark: a finished export or import. */
+    val SuccessContainer = Color(0xFFE3F0E8)
 }
 
 /** Material 3 roles mapped onto [MashColors]; light only for now. */

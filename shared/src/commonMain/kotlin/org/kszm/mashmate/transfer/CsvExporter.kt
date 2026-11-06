@@ -16,11 +16,17 @@ class CsvExporter(
 ) {
     private val writer = csvWriter()
 
-    suspend fun export(): CsvFiles = transactions.read {
-        CsvFiles(
-            years = write(CsvFormat.YEAR_COLUMNS, years.getAll().map { it.toRow() }),
-            barrels = write(CsvFormat.BARREL_COLUMNS, barrels.getAll().map { it.toRow() }),
-            samples = write(CsvFormat.SAMPLE_COLUMNS, samples.getAll().map { it.toRow() }),
+    suspend fun export(): CsvExport = transactions.read {
+        val allYears = years.getAll()
+        val allBarrels = barrels.getAll()
+        val allSamples = samples.getAll()
+        CsvExport(
+            CsvFiles(
+                years = write(CsvFormat.YEAR_COLUMNS, allYears.map { it.toRow() }),
+                barrels = write(CsvFormat.BARREL_COLUMNS, allBarrels.map { it.toRow() }),
+                samples = write(CsvFormat.SAMPLE_COLUMNS, allSamples.map { it.toRow() }),
+            ),
+            ExportSummary(allYears.size, allBarrels.size, allSamples.size),
         )
     }
 

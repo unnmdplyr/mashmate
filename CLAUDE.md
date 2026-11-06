@@ -11,11 +11,12 @@ README.md holds the agreed decisions and the 20-step plan (one commit per step, 
   - `service/`: backend boundary (YearService, BarrelService, SampleService, TransactionRunner, IdGenerator). No HTTP server.
   - `transfer/`: CSV export/import; `TableImporter` holds the shared merge rules, CSV/XLSX importers only produce tables.
   - `di/`: appModule (backend), uiModule (view models, TimeZone factory).
-  - `ui/`: theme, components, icons (Lucide), format (all number/date text), navigation, home, barrel, settings.
-- `shared/src/androidMain/`: platformModule (DB file, XLSX), XlsxExporter/XlsxImporter (FastExcel is JVM-only).
+  - `ui/`: theme, components, icons (Lucide), format (all number/date text), navigation, home, barrel, settings (export/import, licenses).
+- `shared/src/androidMain/`: platformModule (DB file, XLSX, file transfer, licenses source, AppInfo), XlsxExporter/XlsxImporter (FastExcel is JVM-only), AndroidDataTransfer, AboutLibrariesSource, the pickers' actual.
 - `shared/schemas/`: exported Room schema, kept in git.
 - Tests: `shared/src/androidHostTest` (JVM host tests, in-memory Room), `shared/src/commonTest` (pure domain).
-- `licenses/`, `THIRD_PARTY_NOTICES.md`: third-party license texts (temporary until the About screen, plan step 20).
+- `androidApp/aboutlibraries/`: AboutLibraries config: the fonts, Lucide icons and license corrections (stax-api → CDDL, stax2-api BSD text) with full texts. `THIRD_PARTY_NOTICES.md` explains them.
+- Export/import: `transfer/DataTransfer` (common, locations are URI strings) → `AndroidDataTransfer` (SAF); `ui/settings/TransferPickers` is expect/actual over the activity-result pickers.
 
 ## Invariants
 - Errors are typed, never message strings, so the UI words (and later translates) them.
@@ -32,7 +33,8 @@ Versions live in `gradle/libs.versions.toml`; these are the non-obvious parts:
 - Room 3 (`androidx.room3`) + BundledSQLiteDriver; host tests need `sqlite-bundled-jvm`.
 - Koin + koin-compose-viewmodel. Navigation 3 + `lifecycle-viewmodel-navigation3` scopes view models to back-stack entries; routes are `@Serializable`.
 - Instant/Clock come from `kotlin.time`, not kotlinx-datetime.
-- FastExcel reader needs the StAX API on Android: `javax.xml.stream:stax-api:1.0-2`, used under CDDL 1.0 (user's decision, recorded in THIRD_PARTY_NOTICES.md).
+- FastExcel reader needs the StAX API on Android: `javax.xml.stream:stax-api:1.0-2`, used under CDDL 1.0 (user's decision, recorded in THIRD_PARTY_NOTICES.md and androidApp/aboutlibraries/libraries/stax-api.json).
+- Licenses: plugin `com.mikepenz.aboutlibraries.plugin.android` in androidApp writes res/raw/aboutlibraries.json on each build (kept by res/raw/keep.xml); shared reads it with aboutlibraries-core (`AboutLibrariesSource`). A config library JSON merges with the detected one and its licenses are added, not replaced, so the source drops licenses without text when one with text exists. Entries tagged "asset" are listed as fonts & icons.
 - Fonts Bricolage Grotesque (variable, weights via FontVariation) and IBM Plex Mono, bundled (SIL OFL); icons are Lucide SVG paths turned into ImageVectors in `ui/icons/LucideIcons.kt` (ISC/MIT).
 
 ## Conventions

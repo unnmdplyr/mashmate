@@ -1,0 +1,16 @@
+{
+  "uniqueId": "icons:lucide",
+  "name": "Lucide icons",
+  "artifactVersion": "",
+  "description": "Icons, copied into the app as vector paths. Some are derived from Feather (MIT).",
+  "developers": [
+    {
+      "name": "Lucide Icons and Contributors"
+    }
+  ],
+  "website": "https://lucide.dev",
+  "tag": "asset",
+  "licenses": [
+    "ISC-Lucide"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "uniqueId": "font:ibm-plex-mono",
+  "name": "IBM Plex Mono",
+  "artifactVersion": "",
+  "description": "Body font, bundled with the app.",
+  "developers": [
+    {
+      "name": "IBM Corp."
+    }
+  ],
+  "website": "https://github.com/IBM/plex",
+  "tag": "asset",
+  "licenses": [
+    "OFL-1.1-IBMPlexMono"
+  ]
+}

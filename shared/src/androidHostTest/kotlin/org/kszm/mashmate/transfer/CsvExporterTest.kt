@@ -20,8 +20,9 @@ class CsvExporterTest {
 
     @Test
     fun emptyDatabaseExportsHeadersOnly() = runTest {
-        val export = exporter.export()
+        val (export, summary) = exporter.export()
 
+        assertEquals(ExportSummary(0, 0, 0), summary)
         assertEquals("id,value,createdAt,updatedAt\r\n", export.years)
         assertEquals("id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt\r\n", export.barrels)
         assertEquals("id,barrelId,takenAt,temperatureC,ph,brix,note,createdAt,updatedAt\r\n", export.samples)
@@ -39,8 +40,9 @@ class CsvExporterTest {
             SampleInput(takenAt = Instant.parse("2026-09-28T08:10:00Z"), temperatureC = 18.5, brix = 15.0, note = "Mash filled"),
         )
 
-        val export = exporter.export()
+        val (export, summary) = exporter.export()
 
+        assertEquals(ExportSummary(years = 1, barrels = 1, samples = 1), summary)
         val now = "2026-09-28T08:00:00Z"
         assertEquals(
             "id,value,createdAt,updatedAt\r\n" +
@@ -66,7 +68,7 @@ class CsvExporterTest {
         fixture.years.createYear(2024)
         fixture.years.createYear(2025)
 
-        val values = csvReader().readAll(exporter.export().years).drop(1).map { it[1] }
+        val values = csvReader().readAll(exporter.export().files.years).drop(1).map { it[1] }
 
         assertEquals(listOf("2024", "2025", "2026"), values)
     }
@@ -79,13 +81,13 @@ class CsvExporterTest {
             BarrelInput(name = "Plum 1", note = "First line\nsecond line", addedAt = Instant.parse("2026-09-28T06:00:00Z")),
         )
 
-        val rows = csvReader().readAll(exporter.export().barrels)
+        val rows = csvReader().readAll(exporter.export().files.barrels)
 
         assertEquals("First line\nsecond line", rows[1][3])
     }
 
     @Test
     fun filesAreNamedPerTable() = runTest {
-        assertEquals(listOf("years.csv", "barrels.csv", "samples.csv"), exporter.export().files().keys.toList())
+        assertEquals(listOf("years.csv", "barrels.csv", "samples.csv"), exporter.export().files.files().keys.toList())
     }
 }

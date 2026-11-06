@@ -74,18 +74,18 @@ class XlsxImporterTest {
         val summary = target.importXlsx(source.exportXlsx())
 
         assertEquals(ImportSummary(ImportCounts(1, 0, 0), ImportCounts(2, 0, 0), ImportCounts(2, 0, 0)), summary)
-        assertEquals(source.csvExporter.export(), target.csvExporter.export())
+        assertEquals(source.csvExporter.export().files, target.csvExporter.export().files)
     }
 
     @Test
     fun importingTheSameWorkbookAgainChangesNothing() = runTest {
         source.createExampleData()
-        val before = source.csvExporter.export()
+        val before = source.csvExporter.export().files
 
         val summary = source.importXlsx(source.exportXlsx())
 
         assertEquals(ImportSummary(ImportCounts(0, 0, 1), ImportCounts(0, 0, 2), ImportCounts(0, 0, 2)), summary)
-        assertEquals(before, source.csvExporter.export())
+        assertEquals(before, source.csvExporter.export().files)
     }
 
     @Test

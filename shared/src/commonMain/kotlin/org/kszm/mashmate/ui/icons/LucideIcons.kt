@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /**
- * Outline icons from Lucide (https://lucide.dev, ISC license, see licenses/ISC-Lucide.txt), copied as their SVG paths.
+ * Outline icons from Lucide (https://lucide.dev, ISC license, listed on the Open-source licenses screen), copied as their SVG paths.
  * They are drawn black; `Icon` tints them with the current content colour.
  */
 object LucideIcons {
@@ -78,6 +78,23 @@ object LucideIcons {
     }
 
     val Clock by lazy { icon("Clock", circle(12f, 12f, 10f), "M12 6v6l4 2") }
+
+    val Download by lazy { icon("Download", "M12 15V3", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5") }
+
+    val Upload by lazy { icon("Upload", "M12 3v12", "m17 8-5-5-5 5", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4") }
+
+    val FileSpreadsheet by lazy {
+        icon(
+            "FileSpreadsheet",
+            "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+            "M14 2v4a2 2 0 0 0 2 2h4",
+            "M8 13h2", "M14 13h2", "M8 17h2", "M14 17h2",
+        )
+    }
+
+    val Check by lazy { icon("Check", "M20 6 9 17l-5-5") }
+
+    val CircleAlert by lazy { icon("CircleAlert", circle(12f, 12f, 10f), "M12 8v4", "M12 16h.01") }
 
     // SVG <circle> as path data: two half arcs.
     private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"

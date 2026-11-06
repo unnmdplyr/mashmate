@@ -26,6 +26,8 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
 | CSV | kotlin-csv |
 | UI look | Material 3 themed after the HTML mockup; fonts Bricolage Grotesque + IBM Plex Mono (SIL OFL 1.1, bundled), Lucide icons (ISC) |
 | XLSX | FastExcel (dhatim), after an Android spike; its reader needs the StAX API (stax-api 1.0-2, used under CDDL 1.0) |
+| Files | Storage access framework pickers: no storage permission. CSV export writes a new dated folder, XLSX export a file the user names |
+| Licenses | AboutLibraries Gradle plugin collects them into the app (Settings › Open-source licenses); fonts, icons and corrections in `androidApp/aboutlibraries/` |
 | Testing | kotlin-test (JUnit), koin-test, Robolectric, Turbine, kotlinx-coroutines-test |
 | minSdk / target | 26 / latest |
 

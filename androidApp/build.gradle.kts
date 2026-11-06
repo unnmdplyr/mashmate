@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.aboutLibrariesAndroid)
 }
 
 kotlin {
@@ -60,5 +61,13 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+// Collects the licenses of every library in the app into res/raw/aboutlibraries.json, shown by the licenses screen.
+// aboutlibraries/ adds what Gradle cannot see (fonts, icons) and corrects licenses (stax-api is used under CDDL).
+aboutLibraries {
+    collect {
+        configPath = file("aboutlibraries")
     }
 }

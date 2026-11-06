@@ -45,29 +45,29 @@ class CsvImporterTest {
     @Test
     fun exportThenImportIntoAnEmptyAppGivesTheSameData() = runTest {
         source.createExampleData()
-        val exported = source.csvExporter.export()
+        val exported = source.csvExporter.export().files
 
         val summary = target.csvImporter.import(exported)
 
         assertEquals(ImportSummary(ImportCounts(1, 0, 0), ImportCounts(2, 0, 0), ImportCounts(2, 0, 0)), summary)
-        assertEquals(exported, target.csvExporter.export())
+        assertEquals(exported, target.csvExporter.export().files)
     }
 
     @Test
     fun importingTheSameFilesAgainChangesNothing() = runTest {
         source.createExampleData()
-        val exported = source.csvExporter.export()
+        val exported = source.csvExporter.export().files
 
         val summary = source.csvImporter.import(exported)
 
         assertEquals(ImportSummary(ImportCounts(0, 0, 1), ImportCounts(0, 0, 2), ImportCounts(0, 0, 2)), summary)
-        assertEquals(exported, source.csvExporter.export())
+        assertEquals(exported, source.csvExporter.export().files)
     }
 
     @Test
     fun theNewerVersionOfARowWins() = runTest {
         source.createExampleData()
-        target.csvImporter.import(source.csvExporter.export())
+        target.csvImporter.import(source.csvExporter.export().files)
         val sourcePlum = source.barrelNamed("Plum 1")
         val targetPear = target.barrelNamed("Körte")
 
@@ -78,7 +78,7 @@ class CsvImporterTest {
         target.clock.now += 2.hours
         target.barrels.updateBarrel(targetPear.id, BarrelInput(name = "Körte", note = "Edited in target", addedAt = day0 + 1.days))
 
-        val summary = target.csvImporter.import(source.csvExporter.export())
+        val summary = target.csvImporter.import(source.csvExporter.export().files)
 
         assertEquals(ImportCounts(0, 1, 1), summary.barrels)
         assertEquals("Edited in source", target.barrelNamed("Plum 1").note)
@@ -92,7 +92,7 @@ class CsvImporterTest {
         val year = target.years.createYear(2026)
         val plum = target.barrels.createBarrel(year.id, BarrelInput(name = "PLUM 1", addedAt = day0))
 
-        val summary = target.csvImporter.import(source.csvExporter.export())
+        val summary = target.csvImporter.import(source.csvExporter.export().files)
 
         assertEquals(ImportCounts(0, 0, 1), summary.years)
         assertEquals(ImportCounts(1, 0, 1), summary.barrels)
@@ -159,7 +159,7 @@ class CsvImporterTest {
     @Test
     fun aProblemInALaterFileImportsNothingAtAll() = runTest {
         source.createExampleData()
-        val exported = source.csvExporter.export()
+        val exported = source.csvExporter.export().files
         val samples = exported.samples + "s9,no-such-barrel,2026-10-01T08:00:00Z,,,,Lost,2026-10-01T08:00:00Z,2026-10-01T08:00:00Z\r\n"
 
         val error = assertFailsWith<ImportException> { target.csvImporter.import(exported.copy(samples = samples)) }

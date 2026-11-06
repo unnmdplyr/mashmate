@@ -26,7 +26,7 @@ class XlsxExporter(
     private val transactions: TransactionRunner,
 ) {
     /** Writes the workbook to [out]; the caller opens and closes the stream. */
-    suspend fun export(out: OutputStream) {
+    suspend fun export(out: OutputStream): ExportSummary {
         val (allYears, allBarrels, allSamples) = transactions.read {
             Triple(years.getAll(), barrels.getAll(), samples.getAll())
         }
@@ -37,6 +37,7 @@ class XlsxExporter(
             workbook.sheet(SAMPLES_SHEET, CsvFormat.SAMPLE_COLUMNS, allSamples.map { it.toCells() })
             workbook.finish()
         }
+        return ExportSummary(allYears.size, allBarrels.size, allSamples.size)
     }
 
     private fun Workbook.sheet(name: String, header: List<String>, rows: List<List<Any?>>) {

@@ -22,6 +22,13 @@ data class NewBarrelRoute(val yearId: String) : NavKey
 @Serializable
 data class EditBarrelRoute(val barrelId: String) : NavKey
 
+@Serializable
+data object LicensesRoute : NavKey
+
+/** One entry of the licenses list, by its id. */
+@Serializable
+data class LicenseRoute(val id: String) : NavKey
+
 /** Every route must be registered here to be saved. */
 internal val routeSaving = SavedStateConfiguration {
     serializersModule = SerializersModule {
@@ -31,6 +38,8 @@ internal val routeSaving = SavedStateConfiguration {
             subclass(BarrelRoute::class, BarrelRoute.serializer())
             subclass(NewBarrelRoute::class, NewBarrelRoute.serializer())
             subclass(EditBarrelRoute::class, EditBarrelRoute.serializer())
+            subclass(LicensesRoute::class, LicensesRoute.serializer())
+            subclass(LicenseRoute::class, LicenseRoute.serializer())
         }
     }
 }

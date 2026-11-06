@@ -29,12 +29,16 @@ import org.kszm.mashmate.ui.navigation.BarrelRoute
 import org.kszm.mashmate.ui.navigation.BottomBarClearance
 import org.kszm.mashmate.ui.navigation.EditBarrelRoute
 import org.kszm.mashmate.ui.navigation.HomeRoute
+import org.kszm.mashmate.ui.navigation.LicenseRoute
+import org.kszm.mashmate.ui.navigation.LicensesRoute
 import org.kszm.mashmate.ui.navigation.MainBottomBar
 import org.kszm.mashmate.ui.navigation.NewBarrelRoute
 import org.kszm.mashmate.ui.navigation.SettingsRoute
 import org.kszm.mashmate.ui.navigation.Tab
 import org.kszm.mashmate.ui.navigation.routeSaving
 import org.kszm.mashmate.ui.navigation.tab
+import org.kszm.mashmate.ui.settings.LicenseScreen
+import org.kszm.mashmate.ui.settings.LicensesScreen
 import org.kszm.mashmate.ui.settings.SettingsScreen
 import org.kszm.mashmate.ui.theme.MashMateTheme
 
@@ -66,7 +70,13 @@ fun App() {
                                 onAddBarrel = { backStack.add(NewBarrelRoute(it)) },
                             )
                         }
-                        entry<SettingsRoute> { SettingsScreen(tabPadding) }
+                        entry<SettingsRoute> { SettingsScreen(tabPadding, onOpenLicenses = { backStack.add(LicensesRoute) }) }
+                        entry<LicensesRoute> {
+                            LicensesScreen(screenPadding, onBack = { backStack.remove(LicensesRoute) }, onOpen = { backStack.add(LicenseRoute(it)) })
+                        }
+                        entry<LicenseRoute> { route ->
+                            LicenseScreen(route.id, screenPadding, onBack = { backStack.remove(route) })
+                        }
                         entry<BarrelRoute> { route ->
                             BarrelScreen(
                                 route.barrelId,

@@ -71,6 +71,17 @@ class XlsxExporterTest {
     }
 
     @Test
+    fun theExportCountsTheRowsOfEachSheet() = runTest {
+        val year = fixture.years.createYear(2026)
+        val barrel = fixture.barrels.createBarrel(year.id, BarrelInput(name = "Plum 1", addedAt = Instant.parse("2026-09-28T06:00:00Z")))
+        repeat(2) { fixture.samples.createSample(barrel.id, SampleInput(takenAt = Instant.parse("2026-09-28T08:10:00Z"), brix = 15.0)) }
+
+        val summary = ByteArrayOutputStream().use { fixture.xlsxExporter.export(it) }
+
+        assertEquals(ExportSummary(years = 1, barrels = 1, samples = 2), summary)
+    }
+
+    @Test
     fun numbersAreNumberCellsAndTimesAreText() = runTest {
         val year = fixture.years.createYear(2026)
         fixture.barrels.createBarrel(year.id, BarrelInput(name = "Plum 1", volumeLiters = 200, addedAt = Instant.parse("2026-09-28T06:00:00Z")))

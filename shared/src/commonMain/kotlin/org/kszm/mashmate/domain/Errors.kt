@@ -1,7 +1,7 @@
 package org.kszm.mashmate.domain
 
 /** Every error the backend reports on purpose. Typed, so the UI can word and translate it. */
-sealed class MashMateException(message: String) : Exception(message)
+sealed class MashMateException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 class ValidationException(val errors: List<ValidationError>) :
     MashMateException("Validation failed: $errors")
@@ -24,9 +24,18 @@ class DuplicateBarrelNameException(val yearId: String, val name: String) :
 class ImportException(val file: String?, val row: Int?, val problem: ImportProblem) :
     MashMateException("Import failed${file?.let { " in $it" }.orEmpty()}${row?.let { " row $it" }.orEmpty()}: $problem")
 
+/**
+ * A picked file or folder could not be read ([writing] false) or written. Nothing is imported when reading fails;
+ * an export that fails may have left an incomplete file behind.
+ */
+class FileAccessException(val writing: Boolean, cause: Throwable? = null) :
+    MashMateException(if (writing) "Could not write the file" else "Could not read the file", cause)
+
 sealed interface ImportProblem {
     /** Not readable as CSV or XLSX, e.g. a CSV row with a different number of fields or a damaged workbook. */
     data class MalformedFile(val detail: String) : ImportProblem
+    /** One of the three CSV files was not among the files picked for an import. */
+    data class MissingFile(val file: String) : ImportProblem
     /** The XLSX workbook has no sheet with this name. */
     data class MissingSheet(val sheet: String) : ImportProblem
     data class MissingColumn(val column: String) : ImportProblem

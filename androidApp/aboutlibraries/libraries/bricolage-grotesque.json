@@ -1,0 +1,16 @@
+{
+  "uniqueId": "font:bricolage-grotesque",
+  "name": "Bricolage Grotesque",
+  "artifactVersion": "",
+  "description": "Heading font, bundled with the app.",
+  "developers": [
+    {
+      "name": "The Bricolage Grotesque Project Authors"
+    }
+  ],
+  "website": "https://github.com/ateliertriay/bricolage",
+  "tag": "asset",
+  "licenses": [
+    "OFL-1.1-BricolageGrotesque"
+  ]
+}

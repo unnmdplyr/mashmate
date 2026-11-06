@@ -35,6 +35,10 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
+            // The system file pickers for export and import.
+            implementation(libs.androidx.activity.compose)
+            // Reads the licenses list the plugin in androidApp collects.
+            implementation(libs.aboutlibraries.core)
             implementation(libs.fastexcel)
             implementation(libs.fastexcel.reader)
             // FastExcel's reader needs the StAX API, which Android lacks. Used under CDDL 1.0, see THIRD_PARTY_NOTICES.md.

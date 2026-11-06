@@ -1,0 +1,13 @@
+{
+  "uniqueId": "javax.xml.stream:stax-api",
+  "name": "StAX API",
+  "description": "Offered under CDDL 1.0 or GPL 2.0 with the Classpath exception; MashMate uses it under CDDL 1.0. Copyright Sun Microsystems, Inc. Source code: https://repo1.maven.org/maven2/javax/xml/stream/stax-api/1.0-2/stax-api-1.0-2-sources.jar",
+  "developers": [
+    {
+      "name": "Sun Microsystems, Inc."
+    }
+  ],
+  "licenses": [
+    "CDDL-1.0"
+  ]
+}
