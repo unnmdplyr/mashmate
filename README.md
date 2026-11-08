@@ -81,16 +81,21 @@ UI requirements:
 - MCP server for statistics: first an existing SQLite MCP server on an exported database file on the PC;
   later, if needed, a JVM MCP server that reuses the shared domain code. To keep this easy, domain and
   statistics code stays free of Android dependencies, and statistics live in a separate `StatisticsService`.
-- Distilled barrels (after step 20, as a backend step and a UI step): the user marks a barrel as distilled with
-  "Mark as distilled…" in the barrel screen's ⋮ menu; a confirmation shows the last Brix and ABV estimate and
-  asks for the distillation date. The app never closes a barrel on its own (a "looks finished" hint may suggest it).
-  - A distilled barrel is read only: its samples cannot be added, changed or deleted one by one, and the barrel
-    cannot be edited. Deleting the whole barrel with its samples stays possible. The services enforce this,
-    so an import cannot get around it.
-  - The barrel gets a nullable `distilledAt`; it goes into the CSV/XLSX files too. No database migration: the app
-    is not installed anywhere yet, so the schema is changed in place and the database recreated.
-  - UI: the barrel's card turns grey with uncoloured tiles and a "Distilled" chip, below the active barrels; the
-    barrel screen shows a read-only banner and no Add sample. Mockup: the "Distilled barrel" screens.
-  - Open questions: can it be reopened (suggested: yes, with a confirmation); the word (Distilled, Closed,
-    Finished); anything else to record at distillation (note, amount and strength of the distillate); whether an
-    import touching a distilled barrel is ignored or cancels the whole import.
+- Closed barrels (after step 20, as a backend step and a UI step): the user closes a barrel when its mash is finished
+  (distilled, thrown away, ...) with "Close barrel…" in the barrel screen's ⋮ menu. The app never closes or suggests
+  closing a barrel on its own.
+  - The close dialog asks for the closing date and an optional note (max 64 characters, e.g. "Distilled").
+    The date is not checked. It is filled in with the barrel's stored closing date if it has one, otherwise today.
+  - A closed barrel is read only: its samples cannot be added, changed or deleted one by one, and the barrel
+    cannot be edited. Deleting the whole barrel with its samples stays possible. The services enforce this.
+  - "Reopen barrel…" in the ⋮ menu (with a confirmation) makes it editable again. The closing date and note are
+    kept, so closing it again offers them; the user may change them.
+  - The barrel gets `closed` (yes/no), a nullable `closedAt` and `closedNote`; they go into the CSV/XLSX files too.
+    An import may change a closed barrel and its samples like any other (a newer row wins), so a file can also close
+    or reopen a barrel. No database migration: the app is not installed anywhere yet, so the schema is changed in
+    place and the database recreated.
+  - UI: on Home the closed barrels sit below the active ones, folded into one "Closed · n" row; tapping it shows
+    them as grey cards with uncoloured tiles and a "Closed" chip. The row starts folded every time Home is shown.
+    The closed barrel's screen shows a read-only banner with the date and note, and no Add sample.
+  - The word "closed" is explained by an info icon (one dialog) on the folded row, in the closed barrel's banner
+    and in the close dialog. Mockup: the "Closed barrel" screens.
