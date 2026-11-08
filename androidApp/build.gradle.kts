@@ -67,6 +67,8 @@ android {
 // Collects the licenses of every library in the app into res/raw/aboutlibraries.json, shown by the licenses screen.
 // aboutlibraries/ adds what Gradle cannot see (fonts, icons) and corrects licenses (stax-api is used under CDDL).
 aboutLibraries {
+    // No network during the build: no GitHub or SPDX lookups.
+    offlineMode = true
     collect {
         configPath = file("aboutlibraries")
     }

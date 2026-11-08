@@ -11,8 +11,8 @@ import kotlin.test.assertEquals
 class LicensesViewModelTest {
 
     private val scope = ViewModelScope()
-    private val stax = LicenseEntry("javax.xml.stream:stax-api", "StAX API", "1.0-2", "", "", null, LicenseKind.LIBRARY, emptyList())
-    private val lucide = LicenseEntry("icons:lucide", "Lucide icons", "", "", "", null, LicenseKind.ASSET, emptyList())
+    private val stax = LicenseEntry.single("javax.xml.stream:stax-api", "StAX API", "1.0-2", "", "", null, LicenseKind.LIBRARY, emptyList())
+    private val lucide = LicenseEntry.single("icons:lucide", "Lucide icons", "", "", "", null, LicenseKind.ASSET, emptyList())
     private val source = object : LicenseSource {
         override suspend fun load() = listOf(stax, lucide)
     }

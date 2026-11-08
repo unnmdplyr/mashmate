@@ -22,7 +22,7 @@ class AboutLibrariesSource(private val context: Context) : LicenseSource {
         // A license added in androidApp/aboutlibraries carries its text; the plugin keeps the ones it found in the
         // library's POM too (e.g. GPL for stax-api, used under CDDL), without text. Those are left out when a text exists.
         val withText = licenses.filter { !it.licenseContent.isNullOrBlank() }
-        return LicenseEntry(
+        return LicenseEntry.single(
             id = uniqueId,
             name = name,
             version = artifactVersion.orEmpty(),

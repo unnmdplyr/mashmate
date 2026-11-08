@@ -47,11 +47,28 @@ fun LicenseScreen(
 
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val details = listOf(entry.version, entry.author).filter { it.isNotBlank() }.joinToString(" · ")
+            val details = listOf(entry.versions, entry.author).filter { it.isNotBlank() }.joinToString(" · ")
             if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.bodySmall, color = muted)
             if (entry.description.isNotBlank()) Text(entry.description, style = MaterialTheme.typography.bodySmall)
             entry.website?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted) }
         }
+        // Fonts and icons are not published modules; their ids are only keys.
+        if (entry.kind == LicenseKind.LIBRARY) {
+            SectionLabel(if (entry.modules.size == 1) "Module" else "Modules · ${entry.modules.size}", Modifier.padding(start = 4.dp, top = 6.dp))
+            MashCard(Modifier.fillMaxWidth()) {
+                SelectionContainer {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (module in entry.modules) {
+                            Text(
+                                listOf(module.id, module.version).filter { it.isNotBlank() }.joinToString("  "),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        SectionLabel(if (entry.licenses.size == 1) "License" else "Licenses", Modifier.padding(start = 4.dp, top = 6.dp))
         for (license in entry.licenses) {
             if (entry.licenses.size > 1) SectionLabel(license.name, Modifier.padding(start = 4.dp, top = 6.dp))
             MashCard(Modifier.fillMaxWidth()) {

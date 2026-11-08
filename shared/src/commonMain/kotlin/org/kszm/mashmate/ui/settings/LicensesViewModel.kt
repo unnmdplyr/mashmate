@@ -13,7 +13,7 @@ class LicensesViewModel(source: LicenseSource) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-/** One entry's licenses, by its [id]. */
+/** One entry's licenses, by its [id] (any of its modules'). */
 sealed interface LicenseState {
     data object Loading : LicenseState
     data object Missing : LicenseState
@@ -22,6 +22,6 @@ sealed interface LicenseState {
 
 class LicenseViewModel(id: String, source: LicenseSource) : ViewModel() {
     val state: StateFlow<LicenseState> = flow {
-        emit(source.load().find { it.id == id }?.let { LicenseState.Loaded(it) } ?: LicenseState.Missing)
+        emit(LicenseSections.of(source.load()).find(id)?.let { LicenseState.Loaded(it) } ?: LicenseState.Missing)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LicenseState.Loading)
 }

@@ -2,8 +2,9 @@
 
 The app lists every third-party component with its license text under Settings › Open-source licenses.
 The list is collected at build time by the AboutLibraries Gradle plugin (`androidApp`); what it cannot find on its own
-lives in `androidApp/aboutlibraries/`: the bundled fonts (SIL OFL 1.1), the Lucide icons (ISC, partly MIT) and the
-license corrections below, each with its full text.
+lives in `androidApp/aboutlibraries/`: the bundled fonts (SIL OFL 1.1), the Lucide icons (ISC, partly MIT), the
+license corrections below, each with its full text, and the Apache License 2.0 text (the plugin runs offline, so it
+does not download license texts).
 
 ## Streaming API for XML (javax.xml.stream:stax-api 1.0-2)
 

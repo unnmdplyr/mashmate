@@ -106,7 +106,7 @@ private fun EntryRow(entry: LicenseEntry, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(entry.name, style = MaterialTheme.typography.bodyMedium)
-            val details = listOf(entry.version, entry.author).filter { it.isNotBlank() }.joinToString(" · ")
+            val details = entry.details()
             if (details.isNotEmpty()) {
                 Text(
                     details,
@@ -121,6 +121,13 @@ private fun EntryRow(entry: LicenseEntry, onClick: () -> Unit) {
         Icon(LucideIcons.ChevronRight, contentDescription = null, Modifier.size(18.dp))
     }
 }
+
+/**
+ * "4.2.2 · 5 modules · Kotzilla": versions, how many modules a merged entry has, and the author last, as the part
+ * cut off when the line is too long.
+ */
+internal fun LicenseEntry.details(): String =
+    listOf(versions, if (modules.size > 1) "${modules.size} modules" else "", author).filter { it.isNotBlank() }.joinToString(" · ")
 
 @Composable
 private fun LicenseChip(text: String) {
