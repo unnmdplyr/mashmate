@@ -62,6 +62,7 @@ class XlsxExporter(
 
     private fun Barrel.toCells() = listOf(
         id, yearId, name, note, fruitType, volumeLiters, addedAt.toString(), createdAt.toString(), updatedAt.toString(),
+        closed.toString(), closedAt?.toString(), closedNote,
     )
 
     private fun Sample.toCells() = listOf(

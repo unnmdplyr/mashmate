@@ -45,6 +45,8 @@ data class ImportErrorText(val where: String?, val what: String) {
             Field.NAME -> "The name"
             Field.FRUIT_TYPE -> "The fruit type"
             Field.VOLUME_LITERS -> "The volume"
+            Field.CLOSED_AT -> "The closing date"
+            Field.CLOSED_NOTE -> "The closing note"
             Field.TEMPERATURE_C -> "The temperature"
             Field.PH -> "pH"
             Field.BRIX -> "The sugar (Brix)"

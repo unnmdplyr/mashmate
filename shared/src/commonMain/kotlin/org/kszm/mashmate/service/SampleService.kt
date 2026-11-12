@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.map
 import org.kszm.mashmate.data.BarrelRepository
 import org.kszm.mashmate.data.SampleRepository
 import org.kszm.mashmate.domain.AbvEstimator
+import org.kszm.mashmate.domain.BarrelClosedException
 import org.kszm.mashmate.domain.EntityKind
 import org.kszm.mashmate.domain.NotFoundException
 import org.kszm.mashmate.domain.Sample
@@ -34,13 +35,17 @@ interface SampleService {
     /**
      * @throws NotFoundException if the barrel does not exist
      * @throws ValidationException if a value is out of range, the note is too long, or nothing is filled in
+     * @throws BarrelClosedException if the barrel is closed
      */
     suspend fun createSample(barrelId: String, input: SampleInput): Sample
 
     /** Same checks as [createSample]; the sample stays in its barrel. */
     suspend fun updateSample(id: String, input: SampleInput): Sample
 
-    /** @throws NotFoundException if there is no such sample */
+    /**
+     * @throws NotFoundException if there is no such sample
+     * @throws BarrelClosedException if its barrel is closed
+     */
     suspend fun deleteSample(id: String)
 }
 
@@ -82,7 +87,7 @@ class DefaultSampleService(
         )
         sample.validate().throwIfAny()
         transactions.write {
-            barrels.getById(barrelId) ?: throw NotFoundException(EntityKind.BARREL, barrelId)
+            requireOpen(barrelId)
             samples.insert(sample)
         }
         return sample
@@ -90,6 +95,7 @@ class DefaultSampleService(
 
     override suspend fun updateSample(id: String, input: SampleInput): Sample = transactions.write {
         val existing = samples.getById(id) ?: throw NotFoundException(EntityKind.SAMPLE, id)
+        requireOpen(existing.barrelId)
         val clean = input.normalized()
         val sample = existing.copy(
             takenAt = clean.takenAt,
@@ -104,8 +110,17 @@ class DefaultSampleService(
         sample
     }
 
-    override suspend fun deleteSample(id: String) {
-        if (!samples.delete(id)) throw NotFoundException(EntityKind.SAMPLE, id)
+    override suspend fun deleteSample(id: String) = transactions.write {
+        val existing = samples.getById(id) ?: throw NotFoundException(EntityKind.SAMPLE, id)
+        requireOpen(existing.barrelId)
+        samples.delete(id)
+        Unit
+    }
+
+    /** The barrel must exist and be open for its samples to change. */
+    private suspend fun requireOpen(barrelId: String) {
+        val barrel = barrels.getById(barrelId) ?: throw NotFoundException(EntityKind.BARREL, barrelId)
+        if (barrel.closed) throw BarrelClosedException(barrelId)
     }
 
     private fun SampleInput.normalized() = copy(note = note.trimToNull())

@@ -39,6 +39,9 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
 - **Barrel**: name (required, max 16 chars, unique within its year), note (optional, max 64),
   fruit type (optional, max 16), volume in liters (optional, integer 1–1000), added-at datetime.
   Deleting a barrel deletes its samples.
+- **Closed barrel**: a barrel may be closed with a date and an optional note (max 64); it keeps both when reopened.
+  A closed barrel and its samples cannot be changed until it is reopened; deleting the whole barrel stays possible.
+  An import is not bound by this (see the closed-barrels option below).
 - **Sample**: datetime (required); temperature °C (−10…50), pH (0–14), Brix (0–40), note (max 64), all optional,
   but at least one of them must be filled. No limit on samples per day and no warning.
 - **ABV**: estimated on read, never stored. Starting Brix = the barrel's earliest sample that has a Brix value.
@@ -50,7 +53,9 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
   - Unmatched rows are added with their ids and timestamps. Children follow a matched parent.
   - All or nothing: any problem (unreadable value, broken rule, unknown reference) cancels the whole import.
 - **CSV layout**: `years.csv`, `barrels.csv`, `samples.csv`; header row with the field names, comma separated,
-  UTF-8, RFC 4180 quoting. Times in ISO 8601 UTC (`2026-09-28T08:10:00Z`), decimals with a dot, empty field = no value.
+  UTF-8, RFC 4180 quoting. Times in ISO 8601 UTC (`2026-09-28T08:10:00Z`), decimals with a dot, yes/no as
+  `true`/`false`, empty field = no value. The barrels' `closed`, `closedAt`, `closedNote` columns may be missing in
+  an imported file (the barrel is then open).
 
 ## Steps (one commit each, reviewed before the next)
 

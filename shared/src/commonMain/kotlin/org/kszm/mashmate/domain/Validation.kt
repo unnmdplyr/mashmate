@@ -2,7 +2,7 @@ package org.kszm.mashmate.domain
 
 enum class Field {
     YEAR,
-    NAME, FRUIT_TYPE, VOLUME_LITERS,
+    NAME, FRUIT_TYPE, VOLUME_LITERS, CLOSED_AT, CLOSED_NOTE,
     TEMPERATURE_C, PH, BRIX, NOTE,
 }
 

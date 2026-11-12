@@ -31,6 +31,8 @@ internal class ImportTable(val source: String, val rows: List<List<String>>)
  * - A barrel matches by id, otherwise by name within its year (ignoring case). A sample matches by id.
  *   A matched row is overwritten only if the imported one was changed later (newer updatedAt).
  * - Anything without a match is added with its id and timestamps from the file.
+ * - Closed barrels are merged like any other: a newer row may close or reopen a barrel or change its samples,
+ *   since the file is the user's own data. The closed columns may be missing; such a barrel is open.
  * - Barrels and samples follow their parent: if an imported year or barrel matched an existing one
  *   with a different id, its children are attached to the existing one.
  */
@@ -43,7 +45,7 @@ internal class TableImporter(
     /** @throws ImportException describing the first problem found; nothing is imported then. */
     suspend fun import(yearsTable: ImportTable, barrelsTable: ImportTable, samplesTable: ImportTable): ImportSummary {
         val importedYears = parse(yearsTable, CsvFormat.YEAR_COLUMNS) { readYear() }
-        val importedBarrels = parse(barrelsTable, CsvFormat.BARREL_COLUMNS) { readBarrel() }
+        val importedBarrels = parse(barrelsTable, CsvFormat.BARREL_COLUMNS, CsvFormat.OPTIONAL_BARREL_COLUMNS) { readBarrel() }
         val importedSamples = parse(samplesTable, CsvFormat.SAMPLE_COLUMNS) { readSample() }
 
         return transactions.write {
@@ -126,10 +128,12 @@ internal class TableImporter(
         return counts.result()
     }
 
-    private fun <T> parse(table: ImportTable, columns: List<String>, read: Row.() -> T): List<Parsed<T>> {
+    /** [optional] columns may be missing from the header; their cells then read as empty. */
+    private fun <T> parse(table: ImportTable, columns: List<String>, optional: Set<String> = emptySet(), read: Row.() -> T): List<Parsed<T>> {
         val header = table.rows.firstOrNull() ?: throw ImportException(table.source, null, ImportProblem.MissingColumn(columns.first()))
         val index = columns.associateWith { column ->
-            header.indexOf(column).takeIf { it >= 0 } ?: throw ImportException(table.source, null, ImportProblem.MissingColumn(column))
+            header.indexOf(column).takeIf { it >= 0 || column in optional }
+                ?: throw ImportException(table.source, null, ImportProblem.MissingColumn(column))
         }
         return table.rows.drop(1).mapIndexed { i, fields -> Parsed(i + 1, Row(table.source, i + 1, fields, index).read()) }
     }
@@ -149,6 +153,9 @@ internal class TableImporter(
             addedAt = instant("addedAt"),
             createdAt = instant("createdAt"),
             updatedAt = instant("updatedAt"),
+            closed = optionalBoolean("closed") ?: false,
+            closedAt = optionalInstant("closedAt"),
+            closedNote = optionalText("closedNote"),
         ),
     ) { it.validate() }
 
@@ -173,6 +180,7 @@ internal class TableImporter(
      * A row may be shorter than the header (a spreadsheet leaves out empty cells at the end); missing cells are empty.
      */
     private class Row(val source: String, val number: Int, val fields: List<String>, val index: Map<String, Int>) {
+        // A missing optional column has the index -1, so it reads as empty.
         fun text(column: String) = fields.getOrElse(index.getValue(column)) { "" }
 
         fun optionalText(column: String) = text(column).trim().ifEmpty { null }
@@ -186,6 +194,17 @@ internal class TableImporter(
         fun optionalDouble(column: String) = optionalText(column)?.let { it.toDoubleOrNull() ?: invalid(column) }
 
         fun instant(column: String) = Instant.parseOrNull(text(column).trim()) ?: invalid(column)
+
+        fun optionalInstant(column: String) = optionalText(column)?.let { Instant.parseOrNull(it) ?: invalid(column) }
+
+        /** true or false in any case; 1 and 0 too, which a spreadsheet stores for a yes/no cell. */
+        fun optionalBoolean(column: String) = optionalText(column)?.let {
+            when (it.lowercase()) {
+                "true", "1" -> true
+                "false", "0" -> false
+                else -> invalid(column)
+            }
+        }
 
         fun <T> validated(value: T, rules: (T) -> List<ValidationError>): T {
             val errors = rules(value)

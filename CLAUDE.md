@@ -23,6 +23,7 @@ README.md holds the agreed decisions and the 20-step plan (one commit per step, 
 - ABV is computed on read, never stored; wherever shown it is marked as an estimate with an info icon/dialog.
 - Instants are UTC (`kotlin.time.Instant`); the UI formats in the phone's time zone.
 - Import merges all-or-nothing; matching rules are in `TableImporter` KDoc and README.
+- A closed barrel is read only: BarrelService/SampleService throw `BarrelClosedException` for edits of it or its samples (deleting the barrel is allowed). The importer writes through repositories and may change closed barrels on purpose.
 - UI is English-only and light-only for now.
 
 ## Tech stack notes

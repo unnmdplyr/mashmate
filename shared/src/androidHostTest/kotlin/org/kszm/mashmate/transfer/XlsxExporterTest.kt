@@ -61,7 +61,7 @@ class XlsxExporterTest {
         val now = "2026-09-28T08:00:00Z"
         assertEquals(listOf("id1", "2026", now, now), sheets.getValue("Years")[1])
         assertEquals(
-            listOf("id2", "id1", "Körte", "Williams, \"dry\"", null, "60", "2026-09-28T06:00:00Z", now, now),
+            listOf("id2", "id1", "Körte", "Williams, \"dry\"", null, "60", "2026-09-28T06:00:00Z", now, now, "false", null, null),
             sheets.getValue("Barrels")[1],
         )
         assertEquals(

@@ -23,6 +23,20 @@ class BarrelValidationTest {
     }
 
     @Test
+    fun aClosedBarrelNeedsItsClosingDate() {
+        assertEquals(emptyList(), valid.copy(closed = true, closedAt = now).validate())
+        assertEquals(listOf(ValidationError.Required(Field.CLOSED_AT)), valid.copy(closed = true).validate())
+        // An open barrel keeps the date and note of an earlier closing, or has none.
+        assertEquals(emptyList(), valid.copy(closedAt = now, closedNote = "Distilled").validate())
+    }
+
+    @Test
+    fun theClosingNoteIsLimited() {
+        assertEquals(emptyList(), valid.copy(closedNote = "x".repeat(64)).validate())
+        assertEquals(listOf(ValidationError.TooLong(Field.CLOSED_NOTE, 64)), valid.copy(closedNote = "x".repeat(65)).validate())
+    }
+
+    @Test
     fun nameIsRequired() {
         assertEquals(listOf(ValidationError.Required(Field.NAME)), valid.copy(name = "  ").validate())
     }

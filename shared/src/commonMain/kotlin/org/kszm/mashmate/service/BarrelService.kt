@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import org.kszm.mashmate.data.BarrelRepository
 import org.kszm.mashmate.data.YearRepository
 import org.kszm.mashmate.domain.Barrel
+import org.kszm.mashmate.domain.BarrelClosedException
 import org.kszm.mashmate.domain.DuplicateBarrelNameException
 import org.kszm.mashmate.domain.EntityKind
 import org.kszm.mashmate.domain.NotFoundException
@@ -37,11 +38,28 @@ interface BarrelService {
      */
     suspend fun createBarrel(yearId: String, input: BarrelInput): Barrel
 
-    /** Same checks as [createBarrel]; the barrel stays in its year. */
+    /**
+     * Same checks as [createBarrel]; the barrel stays in its year.
+     * @throws BarrelClosedException if the barrel is closed
+     */
     suspend fun updateBarrel(id: String, input: BarrelInput): Barrel
 
     /**
-     * Deletes the barrel with all its samples.
+     * Closes the barrel: it and its samples become read only until [reopenBarrel]. Closing a closed barrel again
+     * changes its date and note. The date is not checked against the samples. The note is trimmed; empty is null.
+     * @throws NotFoundException if there is no such barrel
+     * @throws ValidationException if the note is too long
+     */
+    suspend fun closeBarrel(id: String, closedAt: Instant, note: String?): Barrel
+
+    /**
+     * Makes a closed barrel editable again. Its closing date and note are kept for the next [closeBarrel].
+     * @throws NotFoundException if there is no such barrel
+     */
+    suspend fun reopenBarrel(id: String): Barrel
+
+    /**
+     * Deletes the barrel with all its samples, closed or not.
      * @throws NotFoundException if there is no such barrel
      */
     suspend fun deleteBarrel(id: String)
@@ -86,6 +104,7 @@ class DefaultBarrelService(
 
     override suspend fun updateBarrel(id: String, input: BarrelInput): Barrel = transactions.write {
         val existing = barrels.getById(id) ?: throw NotFoundException(EntityKind.BARREL, id)
+        if (existing.closed) throw BarrelClosedException(id)
         val clean = input.normalized()
         val barrel = existing.copy(
             name = clean.name,
@@ -97,6 +116,22 @@ class DefaultBarrelService(
         )
         barrel.validate().throwIfAny()
         requireUniqueName(barrel)
+        barrels.update(barrel)
+        barrel
+    }
+
+    override suspend fun closeBarrel(id: String, closedAt: Instant, note: String?): Barrel = transactions.write {
+        val existing = barrels.getById(id) ?: throw NotFoundException(EntityKind.BARREL, id)
+        val barrel = existing.copy(closed = true, closedAt = closedAt, closedNote = note.trimToNull(), updatedAt = clock.now())
+        barrel.validate().throwIfAny()
+        barrels.update(barrel)
+        barrel
+    }
+
+    override suspend fun reopenBarrel(id: String): Barrel = transactions.write {
+        val existing = barrels.getById(id) ?: throw NotFoundException(EntityKind.BARREL, id)
+        if (!existing.closed) return@write existing
+        val barrel = existing.copy(closed = false, updatedAt = clock.now())
         barrels.update(barrel)
         barrel
     }

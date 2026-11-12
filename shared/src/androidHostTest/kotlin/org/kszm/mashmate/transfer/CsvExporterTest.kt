@@ -24,7 +24,7 @@ class CsvExporterTest {
 
         assertEquals(ExportSummary(0, 0, 0), summary)
         assertEquals("id,value,createdAt,updatedAt\r\n", export.years)
-        assertEquals("id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt\r\n", export.barrels)
+        assertEquals("id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt,closed,closedAt,closedNote\r\n", export.barrels)
         assertEquals("id,barrelId,takenAt,temperatureC,ph,brix,note,createdAt,updatedAt\r\n", export.samples)
     }
 
@@ -51,8 +51,8 @@ class CsvExporterTest {
         )
         // A field with a comma or quote is quoted, inner quotes doubled; a missing value is empty.
         assertEquals(
-            "id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt\r\n" +
-                "id2,id1,Körte,\"Williams, \"\"dry\"\"\",Pear,,2026-09-28T06:00:00Z,$now,$now\r\n",
+            "id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt,closed,closedAt,closedNote\r\n" +
+                "id2,id1,Körte,\"Williams, \"\"dry\"\"\",Pear,,2026-09-28T06:00:00Z,$now,$now,false,,\r\n",
             export.barrels,
         )
         assertEquals(

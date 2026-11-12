@@ -117,6 +117,59 @@ class CsvImporterTest {
     }
 
     @Test
+    fun aClosedBarrelKeepsItsClosingThroughExportAndImport() = runTest {
+        source.createExampleData()
+        val plum = source.barrelNamed("Plum 1")
+        source.barrels.closeBarrel(plum.id, day0 + 20.days, "Distilled")
+        val exported = source.csvExporter.export().files
+
+        target.csvImporter.import(exported)
+
+        val imported = target.barrelNamed("Plum 1")
+        assertEquals(listOf(true, day0 + 20.days, "Distilled"), with(imported) { listOf(closed, closedAt, closedNote) })
+        assertEquals(exported, target.csvExporter.export().files)
+    }
+
+    @Test
+    fun filesWithoutTheClosingColumnsGiveOpenBarrels() = runTest {
+        val barrels = HEADER_BARRELS + "b1,y1,Plum 1,,,,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z\r\n"
+
+        target.csvImporter.import(CsvFiles(YEAR_2026, barrels, HEADER_SAMPLES))
+
+        val barrel = target.barrels.getBarrel("b1")
+        assertEquals(listOf(false, null, null), listOf(barrel?.closed, barrel?.closedAt, barrel?.closedNote))
+    }
+
+    @Test
+    fun anImportMayReopenAClosedBarrelAndChangeItsSamples() = runTest {
+        source.createExampleData()
+        target.csvImporter.import(source.csvExporter.export().files)
+        val targetPlum = target.barrelNamed("Plum 1")
+        target.barrels.closeBarrel(targetPlum.id, day0 + 20.days, "Distilled")
+        // Later, the source (still open) changes a sample of the same barrel.
+        source.clock.now += 1.hours
+        val sourcePlum = source.barrelNamed("Plum 1")
+        source.barrels.updateBarrel(sourcePlum.id, BarrelInput(name = "Plum 1", addedAt = day0))
+        val sample = source.samples.observeSamples(sourcePlum.id).first().first().sample
+        source.samples.updateSample(sample.id, SampleInput(takenAt = day0, brix = 17.0))
+
+        target.csvImporter.import(source.csvExporter.export().files)
+
+        assertEquals(false, target.barrelNamed("Plum 1").closed)
+        assertEquals(17.0, target.samples.getSample(sample.id)?.brix)
+    }
+
+    @Test
+    fun aClosedValueOtherThanTrueOrFalseIsReported() = runTest {
+        val barrels = BARREL_COLUMNS_LINE + "b1,y1,Plum 1,,,,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,yes,,\r\n"
+
+        val error = assertFailsWith<ImportException> { target.csvImporter.import(CsvFiles(YEAR_2026, barrels, HEADER_SAMPLES)) }
+
+        assertEquals(ImportProblem.InvalidValue("closed", "yes"), error.problem)
+        assertEquals(1, error.row)
+    }
+
+    @Test
     fun aMissingColumnIsReported() = runTest {
         val error = assertFailsWith<ImportException> {
             target.csvImporter.import(CsvFiles("id,value,createdAt\r\n", HEADER_BARRELS, HEADER_SAMPLES))
@@ -177,5 +230,8 @@ class CsvImporterTest {
         const val HEADER_YEARS = "id,value,createdAt,updatedAt\r\n"
         const val HEADER_BARRELS = "id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt\r\n"
         const val HEADER_SAMPLES = "id,barrelId,takenAt,temperatureC,ph,brix,note,createdAt,updatedAt\r\n"
+        const val BARREL_COLUMNS_LINE =
+            "id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt,closed,closedAt,closedNote\r\n"
+        const val YEAR_2026 = HEADER_YEARS + "y1,2026,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z\r\n"
     }
 }

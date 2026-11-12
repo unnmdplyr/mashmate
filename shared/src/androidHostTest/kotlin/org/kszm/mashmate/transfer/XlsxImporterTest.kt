@@ -38,7 +38,8 @@ class XlsxImporterTest {
             year.id,
             BarrelInput(name = "Plum 1", note = "Bistrica, \"destoned\"", fruitType = "Plum", volumeLiters = 200, addedAt = day0),
         )
-        barrels.createBarrel(year.id, BarrelInput(name = "Körte", addedAt = day0 + 1.days))
+        val pear = barrels.createBarrel(year.id, BarrelInput(name = "Körte", addedAt = day0 + 1.days))
+        barrels.closeBarrel(pear.id, day0 + 20.days, "Thrown away")
         samples.createSample(plum.id, SampleInput(takenAt = day0, temperatureC = 18.5, ph = 3.62, brix = 18.2, note = "Mash filled"))
         samples.createSample(plum.id, SampleInput(takenAt = day0 + 11.days, note = "Added 5 L water"))
     }
@@ -58,6 +59,7 @@ class XlsxImporterTest {
                     when (cell) {
                         null -> Unit
                         is Number -> sheet.value(r, c, cell)
+                        is Boolean -> sheet.value(r, c, cell)
                         else -> sheet.value(r, c, cell.toString())
                     }
                 }
@@ -75,6 +77,20 @@ class XlsxImporterTest {
 
         assertEquals(ImportSummary(ImportCounts(1, 0, 0), ImportCounts(2, 0, 0), ImportCounts(2, 0, 0)), summary)
         assertEquals(source.csvExporter.export().files, target.csvExporter.export().files)
+    }
+
+    @Test
+    fun aYesNoCellTypedInASpreadsheetClosesTheBarrel() = runTest {
+        val time = "2026-09-28T08:00:00Z"
+        val bytes = workbook(
+            "Years" to listOf(CsvFormat.YEAR_COLUMNS, listOf("y1", 2026, time, time)),
+            "Barrels" to listOf(CsvFormat.BARREL_COLUMNS, listOf("b1", "y1", "Plum 1", null, null, null, time, time, time, true, time, "Distilled")),
+            "Samples" to listOf(CsvFormat.SAMPLE_COLUMNS),
+        )
+
+        target.importXlsx(bytes)
+
+        assertEquals(true, target.barrels.getBarrel("b1")?.closed)
     }
 
     @Test

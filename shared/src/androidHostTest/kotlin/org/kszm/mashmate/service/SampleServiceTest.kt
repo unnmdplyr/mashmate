@@ -3,6 +3,7 @@ package org.kszm.mashmate.service
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runTest
 import org.kszm.mashmate.domain.Barrel
+import org.kszm.mashmate.domain.BarrelClosedException
 import org.kszm.mashmate.domain.EntityKind
 import org.kszm.mashmate.domain.Field
 import org.kszm.mashmate.domain.NotFoundException
@@ -115,5 +116,22 @@ class SampleServiceTest {
         val input = SampleInput(takenAt = day0, ph = 3.5)
         assertEquals(EntityKind.SAMPLE, assertFailsWith<NotFoundException> { service.updateSample("missing", input) }.kind)
         assertEquals(EntityKind.SAMPLE, assertFailsWith<NotFoundException> { service.deleteSample("missing") }.kind)
+    }
+
+    @Test
+    fun samplesOfAClosedBarrelCannotBeAddedChangedOrDeletedUntilItIsReopened() = runTest {
+        val barrel = plumBarrel()
+        val sample = service.createSample(barrel.id, SampleInput(takenAt = day0, brix = 18.2))
+        fixture.barrels.closeBarrel(barrel.id, day0 + 20.days, "Distilled")
+
+        assertFailsWith<BarrelClosedException> { service.createSample(barrel.id, SampleInput(takenAt = day0, brix = 5.0)) }
+        assertFailsWith<BarrelClosedException> { service.updateSample(sample.id, SampleInput(takenAt = day0, brix = 5.0)) }
+        assertFailsWith<BarrelClosedException> { service.deleteSample(sample.id) }
+        assertEquals(sample, service.getSample(sample.id))
+
+        fixture.barrels.reopenBarrel(barrel.id)
+        assertEquals(5.0, service.updateSample(sample.id, SampleInput(takenAt = day0, brix = 5.0)).brix)
+        service.deleteSample(sample.id)
+        assertNull(service.getSample(sample.id))
     }
 }

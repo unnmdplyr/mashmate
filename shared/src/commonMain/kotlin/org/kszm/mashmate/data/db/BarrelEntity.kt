@@ -32,6 +32,9 @@ data class BarrelEntity(
     val addedAt: Long,
     val createdAt: Long,
     val updatedAt: Long,
+    val closed: Boolean = false,
+    val closedAt: Long? = null,
+    val closedNote: String? = null,
 )
 
 fun BarrelEntity.toDomain() = Barrel(
@@ -44,6 +47,9 @@ fun BarrelEntity.toDomain() = Barrel(
     addedAt = Instant.fromEpochMilliseconds(addedAt),
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+    closed = closed,
+    closedAt = closedAt?.let { Instant.fromEpochMilliseconds(it) },
+    closedNote = closedNote,
 )
 
 fun Barrel.toEntity() = BarrelEntity(
@@ -56,4 +62,7 @@ fun Barrel.toEntity() = BarrelEntity(
     addedAt = addedAt.toEpochMilliseconds(),
     createdAt = createdAt.toEpochMilliseconds(),
     updatedAt = updatedAt.toEpochMilliseconds(),
+    closed = closed,
+    closedAt = closedAt?.toEpochMilliseconds(),
+    closedNote = closedNote,
 )

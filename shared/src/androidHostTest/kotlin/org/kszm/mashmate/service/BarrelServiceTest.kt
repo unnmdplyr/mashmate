@@ -3,6 +3,7 @@ package org.kszm.mashmate.service
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runTest
 import org.kszm.mashmate.domain.Barrel
+import org.kszm.mashmate.domain.BarrelClosedException
 import org.kszm.mashmate.domain.DuplicateBarrelNameException
 import org.kszm.mashmate.domain.EntityKind
 import org.kszm.mashmate.domain.Field
@@ -134,6 +135,67 @@ class BarrelServiceTest {
     fun missingBarrelsAreReported() = runTest {
         assertEquals(EntityKind.BARREL, assertFailsWith<NotFoundException> { service.updateBarrel("missing", input("X")) }.kind)
         assertEquals(EntityKind.BARREL, assertFailsWith<NotFoundException> { service.deleteBarrel("missing") }.kind)
+        assertEquals(EntityKind.BARREL, assertFailsWith<NotFoundException> { service.closeBarrel("missing", addedAt, null) }.kind)
+        assertEquals(EntityKind.BARREL, assertFailsWith<NotFoundException> { service.reopenBarrel("missing") }.kind)
+    }
+
+    @Test
+    fun closingStoresTheDateAndTheTrimmedNote() = runTest {
+        val barrel = service.createBarrel(fixture.years.createYear(2026).id, input("Plum 1"))
+        val closedAt = Instant.parse("2026-10-25T10:00:00Z")
+        fixture.clock.now += 1.hours
+
+        val closed = service.closeBarrel(barrel.id, closedAt, "  Distilled ")
+
+        assertEquals(barrel.copy(closed = true, closedAt = closedAt, closedNote = "Distilled", updatedAt = fixture.clock.now), closed)
+        assertEquals(closed, service.getBarrel(barrel.id))
+        assertNull(service.closeBarrel(barrel.id, closedAt, "   ").closedNote)
+    }
+
+    @Test
+    fun aClosedBarrelCannotBeEditedButCanBeDeleted() = runTest {
+        val barrel = service.createBarrel(fixture.years.createYear(2026).id, input("Plum 1"))
+        service.closeBarrel(barrel.id, addedAt, null)
+
+        assertEquals(barrel.id, assertFailsWith<BarrelClosedException> { service.updateBarrel(barrel.id, input("Plum 2")) }.barrelId)
+        assertEquals("Plum 1", service.getBarrel(barrel.id)?.name)
+
+        service.deleteBarrel(barrel.id)
+        assertNull(service.getBarrel(barrel.id))
+    }
+
+    @Test
+    fun reopeningKeepsTheClosingDateAndNoteForTheNextClose() = runTest {
+        val barrel = service.createBarrel(fixture.years.createYear(2026).id, input("Plum 1"))
+        val firstClose = Instant.parse("2026-10-25T10:00:00Z")
+        service.closeBarrel(barrel.id, firstClose, "Distilled")
+
+        val reopened = service.reopenBarrel(barrel.id)
+
+        assertEquals(listOf(false, firstClose, "Distilled"), with(reopened) { listOf(closed, closedAt, closedNote) })
+        assertEquals("Plum 2", service.updateBarrel(barrel.id, input("Plum 2")).name)
+        // Closing again may change the date and note.
+        val secondClose = Instant.parse("2026-11-02T10:00:00Z")
+        val closedAgain = service.closeBarrel(barrel.id, secondClose, "Thrown away")
+        assertEquals(listOf(true, secondClose, "Thrown away"), with(closedAgain) { listOf(closed, closedAt, closedNote) })
+    }
+
+    @Test
+    fun reopeningAnOpenBarrelChangesNothing() = runTest {
+        val barrel = service.createBarrel(fixture.years.createYear(2026).id, input("Plum 1"))
+        fixture.clock.now += 1.hours
+
+        assertEquals(barrel, service.reopenBarrel(barrel.id))
+    }
+
+    @Test
+    fun aTooLongClosingNoteIsRejected() = runTest {
+        val barrel = service.createBarrel(fixture.years.createYear(2026).id, input("Plum 1"))
+
+        val error = assertFailsWith<ValidationException> { service.closeBarrel(barrel.id, addedAt, "x".repeat(65)) }
+
+        assertEquals(listOf(ValidationError.TooLong(Field.CLOSED_NOTE, 64)), error.errors)
+        assertEquals(false, service.getBarrel(barrel.id)?.closed)
     }
 
     private fun input(name: String) = BarrelInput(name = name, addedAt = addedAt)

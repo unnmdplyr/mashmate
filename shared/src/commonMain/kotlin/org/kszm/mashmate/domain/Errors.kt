@@ -14,6 +14,10 @@ class NotFoundException(val kind: EntityKind, val id: String) :
 class DuplicateYearException(val value: Int) :
     MashMateException("Year already exists: $value")
 
+/** The barrel is closed, so it and its samples cannot be changed until it is reopened. */
+class BarrelClosedException(val barrelId: String) :
+    MashMateException("Barrel is closed: $barrelId")
+
 class DuplicateBarrelNameException(val yearId: String, val name: String) :
     MashMateException("Barrel name already used in the year: $name")
 

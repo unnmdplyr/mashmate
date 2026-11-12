@@ -110,9 +110,11 @@ class BarrelDaoTest {
         val time = Instant.parse("2026-09-28T08:00:00.250Z")
         val full = Barrel("plum", "y2026", "Plum 1", "Bistrica plums", "Plum", 200, time, time, time)
         val minimal = full.copy(note = null, fruitType = null, volumeLiters = null)
+        val closed = full.copy(closed = true, closedAt = time, closedNote = "Distilled")
 
         assertEquals(full, full.toEntity().toDomain())
         assertEquals(minimal, minimal.toEntity().toDomain())
+        assertEquals(closed, closed.toEntity().toDomain())
     }
 
     private fun barrel(id: String, name: String, yearId: String = "y2026", addedAt: Long = 0) = BarrelEntity(
