@@ -57,6 +57,10 @@ Versions live in `gradle/libs.versions.toml`; these are the non-obvious parts:
 - Gradle may report a cached `check`; add `--rerun-tasks` (or delete `shared/build/test-results`) when a real run matters, then sum `shared/build/test-results/*/TEST-*.xml`.
 - Lint report: `androidApp/build/reports/lint-results-debug.sarif` (baseline warnings: MonochromeLauncherIcon, AndroidGradlePluginVersion).
 - Emulator: `/home/ns/Android/Sdk/emulator/emulator -avd Pixel_9 -no-window -no-audio -no-boot-anim -no-snapshot-save` (run in background); wait for `adb shell getprop sys.boot_completed` = 1; stop with `adb emu kill`.
+  - `-no-snapshot-save` boots from the quick-boot snapshot and discards every change on stop (app data, installed APK, files): right for testing, as the user's emulator stays as it was.
+  - When a change must stay (e.g. restoring the user's data after a schema change), start without `-no-snapshot-save`, `adb shell sync` before `adb emu kill`, then restart and check that it stayed.
+  - A schema change in place (same Room version) makes an old database crash the app ("Room cannot verify the data integrity"): export with the old build first, or copy the database out with `adb exec-out run-as org.kszm.mashmate cat databases/mashmate.db`; then `pm clear` and import.
+  - The shell cannot delete files in shared storage that the media index does not know (`rm` gives "Bad address"); no root on this image.
 - adb: `/home/ns/Android/Sdk/platform-tools/adb` (not on PATH). Install `androidApp/build/outputs/apk/debug/androidApp-debug.apk`, start `org.kszm.mashmate/.MainActivity`, clear data `adb shell pm clear org.kszm.mashmate`, screenshot `adb exec-out screencap -p`, element bounds `adb exec-out uiautomator dump /dev/tty`.
 - Device tests: `./gradlew :androidApp:connectedDebugAndroidTest` with the emulator running.
 - Emulator crash buffer often shows `com.google.android.bluetooth` aborts: emulator noise, not the app.
