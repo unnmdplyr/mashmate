@@ -28,13 +28,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +54,7 @@ import org.kszm.mashmate.domain.Barrel
 import org.kszm.mashmate.domain.Sample
 import org.kszm.mashmate.ui.components.AbvInfoDialog
 import org.kszm.mashmate.ui.components.CircleIconButton
+import org.kszm.mashmate.ui.components.ClosedInfoDialog
 import org.kszm.mashmate.ui.components.ConfirmDeleteDialog
 import org.kszm.mashmate.ui.components.MashCard
 import org.kszm.mashmate.ui.components.MetricTile
@@ -60,8 +66,9 @@ import org.kszm.mashmate.ui.theme.MashColors
 import org.kszm.mashmate.ui.theme.Metric
 
 /**
- * One barrel: its details, the latest values, and its samples, newest first. Edit and Delete are in the ⋮ menu;
- * a sample opens in a sheet for editing. The chart shows one metric over time.
+ * One barrel: its details, the latest values, and its samples, newest first. Edit, Close and Delete are in the
+ * ⋮ menu; a sample opens in a sheet for editing. The chart shows one metric over time. A closed barrel is read only:
+ * a banner says so, its tiles are grey, there is no Add sample, its samples do not open, and the menu offers Reopen.
  */
 @Composable
 fun BarrelScreen(
@@ -77,8 +84,12 @@ fun BarrelScreen(
         if (state.gone) onBack()
     }
     val barrel = state.barrel ?: return
+    val closed = barrel.closed
     val timeZone = rememberTimeZone()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmClose by rememberSaveable { mutableStateOf(false) }
+    var confirmReopen by rememberSaveable { mutableStateOf(false) }
+    var showClosedInfo by rememberSaveable { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -97,42 +108,84 @@ fun BarrelScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            BarrelMenu(onEdit = onEdit, onDelete = { confirmDelete = true })
+            BarrelMenu(
+                closed,
+                onEdit = onEdit,
+                onClose = { confirmClose = true },
+                onReopen = { confirmReopen = true },
+                onDelete = { confirmDelete = true },
+            )
         }
+        if (closed) ClosedBanner(barrel, timeZone, onInfo = { showClosedInfo = true }, Modifier.padding(top = 8.dp))
         BarrelDetails(barrel, Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
 
         state.summary.lastSampleAt?.let { last ->
-            SectionLabel("Latest · ${Formats.dateTime(last, timeZone)}", Modifier.padding(start = 4.dp, top = 12.dp))
-            LatestTiles(state.summary)
+            SectionLabel("${if (closed) "Final" else "Latest"} · ${Formats.dateTime(last, timeZone)}", Modifier.padding(start = 4.dp, top = 12.dp))
+            LatestTiles(state.summary, muted = closed)
             BarrelChart(state.samples.asReversed(), timeZone, Modifier.padding(top = 6.dp))
         }
 
-        Button(
-            onClick = viewModel.samples::startNew,
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 60.dp),
-            shape = RoundedCornerShape(20.dp),
-        ) {
-            Icon(LucideIcons.Plus, contentDescription = null, Modifier.size(22.dp))
-            Text("Add sample", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge)
+        if (!closed) {
+            Button(
+                onClick = viewModel.samples::startNew,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 60.dp),
+                shape = RoundedCornerShape(20.dp),
+            ) {
+                Icon(LucideIcons.Plus, contentDescription = null, Modifier.size(22.dp))
+                Text("Add sample", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyLarge)
+            }
         }
 
-        SectionLabel("Samples · ${state.summary.sampleCount}", Modifier.padding(start = 4.dp, top = 12.dp))
+        SectionLabel(
+            "Samples · ${state.summary.sampleCount}${if (closed) " · read only" else ""}",
+            Modifier.padding(start = 4.dp, top = 12.dp),
+        )
         if (state.samples.isEmpty()) {
             MashCard(Modifier.fillMaxWidth()) {
                 Text(
-                    "No samples yet. Add the first one with Add sample.",
+                    if (closed) "No samples." else "No samples yet. Add the first one with Add sample.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         } else {
-            SampleList(state.samples.map { it.sample }, timeZone, onOpen = viewModel.samples::startEdit)
+            SampleList(
+                state.samples.map { it.sample },
+                timeZone,
+                onOpen = if (closed) null else viewModel.samples::startEdit,
+                muted = closed,
+            )
         }
     }
 
     sampleForm?.let { form ->
         SampleSheet(form, barrel.name, state.samples.map { it.sample }, timeZone, viewModel.samples)
     }
+    if (confirmClose) {
+        CloseBarrelDialog(
+            barrel,
+            state.summary,
+            remember { viewModel.closingDraft() },
+            timeZone,
+            onConfirm = { closedAt, note ->
+                confirmClose = false
+                viewModel.close(closedAt, note)
+            },
+            onDismiss = { confirmClose = false },
+        )
+    }
+    if (confirmReopen) {
+        ReopenBarrelDialog(
+            barrel,
+            timeZone,
+            onConfirm = {
+                confirmReopen = false
+                viewModel.reopen()
+            },
+            onDismiss = { confirmReopen = false },
+        )
+    }
+    if (showClosedInfo) ClosedInfoDialog(onDismiss = { showClosedInfo = false })
     if (confirmDelete) {
         ConfirmDeleteDialog(
             subject = barrel.name,
@@ -146,17 +199,59 @@ fun BarrelScreen(
     }
 }
 
-/** The 2×2 tiles with the newest known values; the ABV tile explains the estimate when tapped. */
+/**
+ * "🔒 | CLOSED · OCT 25, 2026 / Distilled / Read only…": the closed barrel's banner, with an ⓘ explaining it.
+ */
 @Composable
-private fun LatestTiles(summary: BarrelSummary) {
+private fun ClosedBanner(barrel: Barrel, timeZone: TimeZone, onInfo: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(
+            Modifier.size(56.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MashColors.TileLabel,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Box(contentAlignment = Alignment.Center) { Icon(LucideIcons.Lock, contentDescription = null, Modifier.size(28.dp)) }
+        }
+        Surface(
+            Modifier.weight(1f),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MashColors.ClosedOutline),
+        ) {
+            Row(Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        listOfNotNull("Closed", barrel.closedAt?.let { Formats.date(it, timeZone) }).joinToString(" · ").uppercase(),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    barrel.closedNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    Text(
+                        "Read only. Reopen or delete it from the ⋮ menu.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onInfo) {
+                    Icon(LucideIcons.Info, contentDescription = "What does closed mean?", Modifier.size(20.dp), tint = MashColors.InkMuted)
+                }
+            }
+        }
+    }
+}
+
+/** The 2×2 tiles with the newest known values; the ABV tile explains the estimate when tapped. Grey when [muted]. */
+@Composable
+private fun LatestTiles(summary: BarrelSummary, muted: Boolean) {
     var showAbvInfo by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetricTile(Metric.TEMPERATURE, "Temperature", summary.temperatureC?.let { "${Formats.temperature(it)} °C" }, Modifier.weight(1f), large = true)
-            MetricTile(Metric.PH, "pH", summary.ph?.let(Formats::ph), Modifier.weight(1f), large = true)
+            MetricTile(Metric.TEMPERATURE, "Temperature", summary.temperatureC?.let { "${Formats.temperature(it)} °C" }, Modifier.weight(1f), large = true, muted = muted)
+            MetricTile(Metric.PH, "pH", summary.ph?.let(Formats::ph), Modifier.weight(1f), large = true, muted = muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetricTile(Metric.BRIX, "Sugar", summary.brix?.let { "${Formats.brix(it)} °Bx" }, Modifier.weight(1f), large = true)
+            MetricTile(Metric.BRIX, "Sugar", summary.brix?.let { "${Formats.brix(it)} °Bx" }, Modifier.weight(1f), large = true, muted = muted)
             MetricTile(
                 Metric.ABV,
                 "ABV est.",
@@ -165,23 +260,31 @@ private fun LatestTiles(summary: BarrelSummary) {
                 large = true,
                 footnote = summary.originalBrix?.let { "from ${Formats.brix(it)} °Bx start" },
                 onInfo = { showAbvInfo = true },
+                muted = muted,
             )
         }
     }
     if (showAbvInfo) AbvInfoDialog(onDismiss = { showAbvInfo = false })
 }
 
-/** The samples in one card, newest first: time, the measured values as tinted pills, and the note. */
+/**
+ * The samples in one card, newest first: time, the measured values as tinted pills, and the note.
+ * Without [onOpen] (a closed barrel) the rows do not open and the pills are grey ([muted]).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SampleList(samples: List<Sample>, timeZone: TimeZone, onOpen: (Sample) -> Unit) {
-    MashCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp)) {
+private fun SampleList(samples: List<Sample>, timeZone: TimeZone, onOpen: ((Sample) -> Unit)?, muted: Boolean) {
+    MashCard(
+        Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+        outline = if (muted) MashColors.ClosedOutline else MaterialTheme.colorScheme.outline,
+    ) {
         samples.forEachIndexed { index, sample ->
             if (index > 0) HorizontalDivider(color = MashColors.Divider)
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = "Edit sample") { onOpen(sample) }
+                    .then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = "Edit sample") { onOpen(sample) })
                     .padding(vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -196,9 +299,9 @@ private fun SampleList(samples: List<Sample>, timeZone: TimeZone, onOpen: (Sampl
                         Modifier.weight(1f).padding(end = 4.dp),
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     )
-                    sample.temperatureC?.let { ValuePill("${Formats.temperature(it)} °C", Metric.TEMPERATURE) }
-                    sample.ph?.let { ValuePill("pH ${Formats.ph(it)}", Metric.PH) }
-                    sample.brix?.let { ValuePill("${Formats.brix(it)} °Bx", Metric.BRIX) }
+                    sample.temperatureC?.let { ValuePill("${Formats.temperature(it)} °C", Metric.TEMPERATURE, muted) }
+                    sample.ph?.let { ValuePill("pH ${Formats.ph(it)}", Metric.PH, muted) }
+                    sample.brix?.let { ValuePill("${Formats.brix(it)} °Bx", Metric.BRIX, muted) }
                 }
                 sample.note?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -209,22 +312,42 @@ private fun SampleList(samples: List<Sample>, timeZone: TimeZone, onOpen: (Sampl
 }
 
 @Composable
-private fun ValuePill(text: String, metric: Metric) {
-    Surface(shape = CircleShape, color = metric.tint) {
+private fun ValuePill(text: String, metric: Metric, muted: Boolean) {
+    Surface(shape = CircleShape, color = if (muted) MashColors.ClosedTile else metric.tint) {
         Text(text, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.bodySmall)
     }
 }
 
+/** Edit, Close barrel… and Delete; for a closed barrel only Reopen barrel… and Delete. */
 @Composable
-private fun BarrelMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun BarrelMenu(closed: Boolean, onEdit: () -> Unit, onClose: () -> Unit, onReopen: () -> Unit, onDelete: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
-        CircleIconButton(LucideIcons.EllipsisVertical, "Edit or delete barrel", onClick = { open = true })
+        CircleIconButton(LucideIcons.EllipsisVertical, "Barrel actions", onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Edit") }, onClick = { open = false; onEdit() })
+            if (closed) {
+                DropdownMenuItem(
+                    text = { Text("Reopen barrel…") },
+                    onClick = { open = false; onReopen() },
+                    leadingIcon = { Icon(LucideIcons.LockOpen, contentDescription = null, Modifier.size(20.dp)) },
+                )
+            } else {
+                DropdownMenuItem(
+                    text = { Text("Edit") },
+                    onClick = { open = false; onEdit() },
+                    leadingIcon = { Icon(LucideIcons.Pencil, contentDescription = null, Modifier.size(20.dp)) },
+                )
+                DropdownMenuItem(
+                    text = { Text("Close barrel…") },
+                    onClick = { open = false; onClose() },
+                    leadingIcon = { Icon(LucideIcons.Lock, contentDescription = null, Modifier.size(20.dp)) },
+                )
+            }
+            HorizontalDivider(color = MashColors.Divider)
             DropdownMenuItem(
                 text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
                 onClick = { open = false; onDelete() },
+                leadingIcon = { Icon(LucideIcons.Trash, contentDescription = null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error) },
             )
         }
     }
@@ -241,8 +364,9 @@ private fun BarrelDetails(barrel: Barrel, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            barrel.fruitType?.let { DetailChip(it, Metric.BRIX.tint) }
-            barrel.volumeLiters?.let { DetailChip(Formats.liters(it), Metric.PH.tint) }
+            val muted = barrel.closed
+            barrel.fruitType?.let { DetailChip(it, if (muted) MashColors.ClosedTile else Metric.BRIX.tint) }
+            barrel.volumeLiters?.let { DetailChip(Formats.liters(it), if (muted) MashColors.ClosedTile else Metric.PH.tint) }
             Text(
                 "Added ${Formats.date(barrel.addedAt, timeZone)}, ${Formats.time(barrel.addedAt, timeZone)}",
                 style = MaterialTheme.typography.bodySmall,

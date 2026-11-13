@@ -52,23 +52,7 @@ fun DateTimeFields(dateLabel: String, timeLabel: String, value: Instant, timeZon
     }
 
     when (picking) {
-        "date" -> {
-            // The date picker works with UTC midnights.
-            val state = rememberDatePickerState(initialSelectedDateMillis = local.date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds())
-            DatePickerDialog(
-                onDismissRequest = { picking = null },
-                confirmButton = {
-                    TextButton(onClick = {
-                        state.selectedDateMillis?.let { millis ->
-                            val date = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
-                            onChange(LocalDateTime(date, local.time).toInstant(timeZone))
-                        }
-                        picking = null
-                    }) { Text("OK") }
-                },
-                dismissButton = { TextButton(onClick = { picking = null }) { Text("Cancel") } },
-            ) { DatePicker(state) }
-        }
+        "date" -> DatePickDialog(value, timeZone, onChange, onClose = { picking = null })
         "time" -> {
             val state = rememberTimePickerState(initialHour = local.hour, initialMinute = local.minute, is24Hour = true)
             AlertDialog(
@@ -85,6 +69,41 @@ fun DateTimeFields(dateLabel: String, timeLabel: String, value: Instant, timeZon
             )
         }
     }
+}
+
+/** A date alone, e.g. when a barrel was closed; picking a day keeps [value]'s time of day. [hint] is a line under it. */
+@Composable
+fun DateField(label: String, value: Instant, timeZone: TimeZone, onChange: (Instant) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PickerButton(label, LucideIcons.Calendar, Formats.date(value, timeZone), Modifier.fillMaxWidth()) { picking = true }
+        if (hint != null) {
+            Text(hint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (picking) DatePickDialog(value, timeZone, onChange, onClose = { picking = false })
+}
+
+/** The calendar for [value]'s day; the chosen day keeps its time of day. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DatePickDialog(value: Instant, timeZone: TimeZone, onChange: (Instant) -> Unit, onClose: () -> Unit) {
+    val local = value.toLocalDateTime(timeZone)
+    // The date picker works with UTC midnights.
+    val state = rememberDatePickerState(initialSelectedDateMillis = local.date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds())
+    DatePickerDialog(
+        onDismissRequest = onClose,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { millis ->
+                    val date = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
+                    onChange(LocalDateTime(date, local.time).toInstant(timeZone))
+                }
+                onClose()
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+    ) { DatePicker(state) }
 }
 
 @Composable

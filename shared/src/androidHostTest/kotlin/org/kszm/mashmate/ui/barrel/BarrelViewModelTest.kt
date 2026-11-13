@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class BarrelViewModelTest {
 
@@ -70,5 +71,29 @@ class BarrelViewModelTest {
     @Test
     fun aMissingBarrelIsGoneAtOnce() = runTest {
         assertTrue(viewModel("missing").state.first { !it.loading }.gone)
+    }
+
+    @Test
+    fun theCloseDialogStartsWithTodayAndNoNote() = runTest {
+        val viewModel = viewModel(createBarrel())
+        viewModel.state.first { !it.loading }
+
+        assertEquals(ClosingDraft(fixture.clock.now, ""), viewModel.closingDraft())
+    }
+
+    @Test
+    fun closingAndReopeningShowUpAndTheNextCloseOffersTheEarlierDateAndNote() = runTest {
+        val id = createBarrel()
+        val viewModel = viewModel(id)
+        viewModel.state.first { !it.loading }
+        val closedAt = Instant.parse("2026-10-25T10:00:00Z")
+
+        viewModel.close(closedAt, "Distilled")
+        val closed = viewModel.state.first { it.barrel?.closed == true }.barrel
+        assertEquals(listOf(closedAt, "Distilled"), listOf(closed?.closedAt, closed?.closedNote))
+
+        viewModel.reopen()
+        viewModel.state.first { it.barrel?.closed == false }
+        assertEquals(ClosingDraft(closedAt, "Distilled"), viewModel.closingDraft())
     }
 }

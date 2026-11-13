@@ -132,6 +132,20 @@ class SampleEditorTest {
     }
 
     @Test
+    fun savingIntoABarrelClosedMeanwhileClosesTheSheetWithoutSaving() = runTest {
+        val id = barrel()
+        val editor = editor(id)
+        editor.startNew()
+        editor.onBrixChange("18.2")
+        fixture.barrels.closeBarrel(id, day0, "Distilled")
+
+        editor.save()
+
+        assertNull(editor.form.first { it == null })
+        assertEquals(emptyList(), samples(id))
+    }
+
+    @Test
     fun theAbvPreviewStartsFromTheBarrelsFirstBrix() {
         val first = Sample("s1", "b", day0, null, null, 18.2, null, day0, day0)
         val later = SampleForm(sampleId = null, takenAt = day0 + 20.days, brix = "4.9")

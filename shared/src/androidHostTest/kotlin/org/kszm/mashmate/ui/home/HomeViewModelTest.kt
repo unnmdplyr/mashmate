@@ -131,6 +131,21 @@ class HomeViewModelTest {
     private fun barrel(name: String) = BarrelInput(name = name, addedAt = fixture.clock.now - 1.hours)
 
     @Test
+    fun closedBarrelsAreApartFromTheOpenOnesNewestClosedFirst() = runTest {
+        val year = fixture.years.createYear(2026)
+        val plum = fixture.barrels.createBarrel(year.id, barrel("Plum 1"))
+        fixture.barrels.createBarrel(year.id, barrel("Apricot"))
+        val pear = fixture.barrels.createBarrel(year.id, barrel("Pear"))
+        fixture.barrels.closeBarrel(plum.id, fixture.clock.now - 2.hours, "Distilled")
+        fixture.barrels.closeBarrel(pear.id, fixture.clock.now - 1.hours, null)
+
+        val state = viewModel().stateWhere { it.barrels.size == 3 && it.closedBarrels.size == 2 }
+
+        assertEquals(listOf("Apricot"), state.openBarrels.map { it.barrel.name })
+        assertEquals(listOf("Pear", "Plum 1"), state.closedBarrels.map { it.barrel.name })
+    }
+
+    @Test
     fun eachBarrelShowsItsSampleCountAndLatestValues() = runTest {
         val year = fixture.years.createYear(2026)
         val barrel = fixture.barrels.createBarrel(year.id, barrel("Plum 1"))

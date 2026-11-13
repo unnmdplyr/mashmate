@@ -38,6 +38,12 @@ data class HomeState(
     val loading: Boolean = true,
 ) {
     val canAddCurrentYear get() = !loading && years.none { it.value == currentYear }
+
+    /** The barrels still in work, in the order they were added. */
+    val openBarrels get() = barrels.filterNot { it.barrel.closed }
+
+    /** The closed barrels, most recently closed first; Home shows them folded below the open ones. */
+    val closedBarrels get() = barrels.filter { it.barrel.closed }.sortedByDescending { it.barrel.closedAt }
 }
 
 /**

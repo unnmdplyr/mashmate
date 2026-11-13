@@ -85,7 +85,7 @@ UI requirements:
 - MCP server for statistics: first an existing SQLite MCP server on an exported database file on the PC;
   later, if needed, a JVM MCP server that reuses the shared domain code. To keep this easy, domain and
   statistics code stays free of Android dependencies, and statistics live in a separate `StatisticsService`.
-- Closed barrels (after step 20, as a backend step and a UI step): the user closes a barrel when its mash is finished
+- Closed barrels (done after step 20, in a backend step and a UI step): the user closes a barrel when its mash is finished
   (distilled, thrown away, ...) with "Close barrel…" in the barrel screen's ⋮ menu. The app never closes or suggests
   closing a barrel on its own.
   - The close dialog asks for the closing date and an optional note (max 64 characters, e.g. "Distilled").

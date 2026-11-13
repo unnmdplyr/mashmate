@@ -1,5 +1,6 @@
 package org.kszm.mashmate.ui.barrel
 
+import org.kszm.mashmate.domain.BarrelClosedException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,6 +106,9 @@ class BarrelFormViewModel(
             } catch (_: DuplicateBarrelNameException) {
                 _state.update { it.copy(saving = false, duplicateName = true) }
             } catch (_: NotFoundException) {
+                _state.update { it.copy(saving = false, done = true) }
+            } catch (_: BarrelClosedException) {
+                // Closed meanwhile (e.g. by an import), so it cannot be edited; the form closes.
                 _state.update { it.copy(saving = false, done = true) }
             }
         }

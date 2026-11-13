@@ -1,5 +1,6 @@
 package org.kszm.mashmate.ui.barrel
 
+import org.kszm.mashmate.domain.BarrelClosedException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -111,6 +112,9 @@ class SampleEditor(
             } catch (_: NotFoundException) {
                 // The barrel or the sample was deleted meanwhile.
                 _form.value = null
+            } catch (_: BarrelClosedException) {
+                // Closed meanwhile (e.g. by an import); the screen now shows it as read only.
+                _form.value = null
             }
         }
     }
@@ -124,6 +128,8 @@ class SampleEditor(
                 sampleService.deleteSample(sampleId)
             } catch (_: NotFoundException) {
                 // Already gone.
+            } catch (_: BarrelClosedException) {
+                // Closed meanwhile; the screen now shows it as read only.
             }
         }
     }

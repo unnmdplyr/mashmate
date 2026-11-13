@@ -24,6 +24,10 @@ object MashColors {
     val Info = Color(0xFF4A6B7B)
     val Error = Color(0xFFB42318)
     val ErrorContainer = Color(0xFFFBEAE8)
+    /** A closed barrel's tiles and pills: uncoloured, so it reads as finished. */
+    val ClosedTile = Color(0xFFECECE7)
+    /** The softer outline of a closed barrel's card and tiles. */
+    val ClosedOutline = Color(0xFF8A918C)
     /** Behind a check mark: a finished export or import. */
     val SuccessContainer = Color(0xFFE3F0E8)
 }

@@ -92,6 +92,22 @@ object LucideIcons {
         )
     }
 
+    val Pencil by lazy {
+        icon(
+            "Pencil",
+            "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+            "m15 5 4 4",
+        )
+    }
+
+    val Lock by lazy { icon("Lock", "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z", "M7 11V7a5 5 0 0 1 10 0v4") }
+
+    val LockOpen by lazy { icon("LockOpen", "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z", "M7 11V7a5 5 0 0 1 9.9-1") }
+
+    val ChevronDown by lazy { icon("ChevronDown", "m6 9 6 6 6-6") }
+
+    val ChevronUp by lazy { icon("ChevronUp", "m18 15-6-6-6 6") }
+
     val Check by lazy { icon("Check", "M20 6 9 17l-5-5") }
 
     val CircleAlert by lazy { icon("CircleAlert", circle(12f, 12f, 10f), "M12 8v4", "M12 16h.01") }

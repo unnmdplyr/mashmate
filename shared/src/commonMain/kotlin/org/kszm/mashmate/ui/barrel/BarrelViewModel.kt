@@ -13,6 +13,7 @@ import org.kszm.mashmate.service.BarrelService
 import org.kszm.mashmate.service.SampleService
 import org.kszm.mashmate.service.SampleWithAbv
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 data class BarrelState(
     /** Null while loading, and once the barrel is deleted. */
@@ -26,12 +27,18 @@ data class BarrelState(
     val gone get() = !loading && barrel == null
 }
 
-/** One barrel with its samples; deleting it deletes them too. Samples are added and edited through [samples]. */
+/** What the close dialog starts with: the barrel's stored closing date and note if it has them, otherwise today. */
+data class ClosingDraft(val closedAt: Instant, val note: String)
+
+/**
+ * One barrel with its samples; deleting it deletes them too. Samples are added and edited through [samples].
+ * Closing makes the barrel read only until it is reopened.
+ */
 class BarrelViewModel(
     private val barrelId: String,
     private val barrelService: BarrelService,
     sampleService: SampleService,
-    clock: Clock,
+    private val clock: Clock,
 ) : ViewModel() {
 
     val state: StateFlow<BarrelState> =
@@ -40,6 +47,31 @@ class BarrelViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BarrelState())
 
     val samples = SampleEditor(barrelId, sampleService, clock, viewModelScope)
+
+    fun closingDraft(): ClosingDraft {
+        val barrel = state.value.barrel
+        return ClosingDraft(barrel?.closedAt ?: clock.now(), barrel?.closedNote.orEmpty())
+    }
+
+    fun close(closedAt: Instant, note: String) {
+        viewModelScope.launch {
+            try {
+                barrelService.closeBarrel(barrelId, closedAt, note)
+            } catch (_: NotFoundException) {
+                // Deleted meanwhile; the screen closes.
+            }
+        }
+    }
+
+    fun reopen() {
+        viewModelScope.launch {
+            try {
+                barrelService.reopenBarrel(barrelId)
+            } catch (_: NotFoundException) {
+                // Deleted meanwhile; the screen closes.
+            }
+        }
+    }
 
     fun delete() {
         viewModelScope.launch {

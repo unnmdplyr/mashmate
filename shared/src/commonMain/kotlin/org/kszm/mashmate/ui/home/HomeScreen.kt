@@ -1,6 +1,17 @@
 package org.kszm.mashmate.ui.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import org.kszm.mashmate.ui.components.ClosedInfoDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -108,8 +119,21 @@ private fun HomeContent(
         val selected = state.selectedYear
         if (selected != null) {
             SectionLabel("Barrels · ${state.barrels.size}", Modifier.padding(start = 4.dp, top = 14.dp))
-            for (item in state.barrels) {
+            for (item in state.openBarrels) {
                 BarrelCard(item, timeZone, onClick = { onOpenBarrel(item.barrel.id) })
+            }
+            val closed = state.closedBarrels
+            if (closed.isNotEmpty()) {
+                // Not saved: the closed barrels are folded again whenever Home is shown or the year changes.
+                var showClosed by remember(selected.id) { mutableStateOf(false) }
+                var showClosedInfo by rememberSaveable { mutableStateOf(false) }
+                ClosedRow(closed.size, showClosed, onToggle = { showClosed = !showClosed }, onInfo = { showClosedInfo = true })
+                if (showClosed) {
+                    for (item in closed) {
+                        BarrelCard(item, timeZone, onClick = { onOpenBarrel(item.barrel.id) })
+                    }
+                }
+                if (showClosedInfo) ClosedInfoDialog(onDismiss = { showClosedInfo = false })
             }
             if (state.barrels.isEmpty()) {
                 MashCard(Modifier.fillMaxWidth()) {
@@ -119,6 +143,38 @@ private fun HomeContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** "🔒 CLOSED · 2 ⌄": folds the closed barrels away; its ⓘ explains what closed means. */
+@Composable
+private fun ClosedRow(count: Int, expanded: Boolean, onToggle: () -> Unit, onInfo: () -> Unit) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MashColors.TileLabel,
+        border = BorderStroke(1.dp, MashColors.ClosedOutline),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
+                    .clickable(onClickLabel = if (expanded) "Hide closed barrels" else "Show closed barrels", onClick = onToggle)
+                    .semantics { stateDescription = if (expanded) "Shown" else "Folded" }
+                    .padding(start = 18.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(LucideIcons.Lock, contentDescription = null, Modifier.size(20.dp))
+                Text("Closed · $count".uppercase(), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
+                Icon(if (expanded) LucideIcons.ChevronUp else LucideIcons.ChevronDown, contentDescription = null, Modifier.size(20.dp))
+            }
+            IconButton(onClick = onInfo, Modifier.padding(end = 4.dp)) {
+                Icon(LucideIcons.Info, contentDescription = "What does closed mean?", Modifier.size(20.dp), tint = MashColors.InkMuted)
             }
         }
     }
@@ -173,6 +229,7 @@ private fun HomeWithCurrentYearPreview() {
                 BarrelItem(previewBarrel("Plum 1", "Plum", 200), sampled),
                 BarrelItem(previewBarrel("Apricot", "Apricot", 120), sampled.copy(sampleCount = 1, ph = null)),
                 BarrelItem(previewBarrel("Pear", null, null), BarrelSummary.Empty),
+                BarrelItem(previewBarrel("Plum 0", "Plum", 200).copy(closed = true, closedAt = previewTime, closedNote = "Distilled"), sampled),
             )
             HomeContent(HomeState(years, years.first(), barrels, 2026, loading = false), PaddingValues(), {}, {}, {}, {})
         }
