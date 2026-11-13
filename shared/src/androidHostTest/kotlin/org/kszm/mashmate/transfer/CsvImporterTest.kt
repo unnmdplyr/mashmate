@@ -131,13 +131,12 @@ class CsvImporterTest {
     }
 
     @Test
-    fun filesWithoutTheClosingColumnsGiveOpenBarrels() = runTest {
-        val barrels = HEADER_BARRELS + "b1,y1,Plum 1,,,,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z\r\n"
+    fun aBarrelsFileWithoutTheClosingColumnsIsRejected() = runTest {
+        val barrels = "id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt\r\n"
 
-        target.csvImporter.import(CsvFiles(YEAR_2026, barrels, HEADER_SAMPLES))
+        val error = assertFailsWith<ImportException> { target.csvImporter.import(CsvFiles(YEAR_2026, barrels, HEADER_SAMPLES)) }
 
-        val barrel = target.barrels.getBarrel("b1")
-        assertEquals(listOf(false, null, null), listOf(barrel?.closed, barrel?.closedAt, barrel?.closedNote))
+        assertEquals(ImportProblem.MissingColumn("closed"), error.problem)
     }
 
     @Test
@@ -161,7 +160,7 @@ class CsvImporterTest {
 
     @Test
     fun aClosedValueOtherThanTrueOrFalseIsReported() = runTest {
-        val barrels = BARREL_COLUMNS_LINE + "b1,y1,Plum 1,,,,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,yes,,\r\n"
+        val barrels = HEADER_BARRELS + "b1,y1,Plum 1,,,,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,2026-09-28T08:00:00Z,yes,,\r\n"
 
         val error = assertFailsWith<ImportException> { target.csvImporter.import(CsvFiles(YEAR_2026, barrels, HEADER_SAMPLES)) }
 
@@ -228,10 +227,9 @@ class CsvImporterTest {
 
     private companion object {
         const val HEADER_YEARS = "id,value,createdAt,updatedAt\r\n"
-        const val HEADER_BARRELS = "id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt\r\n"
-        const val HEADER_SAMPLES = "id,barrelId,takenAt,temperatureC,ph,brix,note,createdAt,updatedAt\r\n"
-        const val BARREL_COLUMNS_LINE =
+        const val HEADER_BARRELS =
             "id,yearId,name,note,fruitType,volumeLiters,addedAt,createdAt,updatedAt,closed,closedAt,closedNote\r\n"
+        const val HEADER_SAMPLES = "id,barrelId,takenAt,temperatureC,ph,brix,note,createdAt,updatedAt\r\n"
         const val YEAR_2026 = HEADER_YEARS + "y1,2026,2026-01-01T00:00:00Z,2026-01-01T00:00:00Z\r\n"
     }
 }

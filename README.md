@@ -54,8 +54,7 @@ Built with Kotlin Multiplatform (Android target only), Jetpack Compose, Room and
   - All or nothing: any problem (unreadable value, broken rule, unknown reference) cancels the whole import.
 - **CSV layout**: `years.csv`, `barrels.csv`, `samples.csv`; header row with the field names, comma separated,
   UTF-8, RFC 4180 quoting. Times in ISO 8601 UTC (`2026-09-28T08:10:00Z`), decimals with a dot, yes/no as
-  `true`/`false`, empty field = no value. The barrels' `closed`, `closedAt`, `closedNote` columns may be missing in
-  an imported file (the barrel is then open).
+  `true`/`false`, empty field = no value.
 
 ## Steps (one commit each, reviewed before the next)
 

@@ -19,9 +19,6 @@ internal object CsvFormat {
         "id", "yearId", "name", "note", "fruitType", "volumeLiters", "addedAt", "createdAt", "updatedAt",
         "closed", "closedAt", "closedNote",
     )
-
-    /** Barrel columns an import may lack (files from before closing existed): the barrel is then open. */
-    val OPTIONAL_BARREL_COLUMNS = setOf("closed", "closedAt", "closedNote")
     val SAMPLE_COLUMNS = listOf(
         "id", "barrelId", "takenAt", "temperatureC", "ph", "brix", "note", "createdAt", "updatedAt",
     )
