@@ -55,18 +55,23 @@ private val YLabelWidth = 36.dp
 /**
  * The barrel's readings over time for one metric at a time, picked with the toggle above the chart:
  * a line with a light area under it and a dot per reading. The ABV chart is marked as an estimate.
- * [samples] oldest first.
+ * [samples] oldest first. [muted] draws it in darker, greyed colours, for a closed barrel.
  */
 @Composable
-fun BarrelChart(samples: List<SampleWithAbv>, timeZone: TimeZone, modifier: Modifier = Modifier) {
+fun BarrelChart(samples: List<SampleWithAbv>, timeZone: TimeZone, modifier: Modifier = Modifier, muted: Boolean = false) {
     var metric by rememberSaveable { mutableStateOf(ChartMetric.BRIX) }
     var showAbvInfo by rememberSaveable { mutableStateOf(false) }
     val model = ChartModel.of(samples, metric)
-    val color = metric.metric.chart
+    val color = metric.metric.chart(muted)
+    val cardColor = if (muted) MashColors.ClosedSurface else MaterialTheme.colorScheme.surface
 
-    MashCard(modifier.fillMaxWidth()) {
+    MashCard(
+        modifier.fillMaxWidth(),
+        color = cardColor,
+        outline = if (muted) MashColors.ClosedOutline else MaterialTheme.colorScheme.outline,
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            MetricToggle(metric, onSelect = { metric = it })
+            MetricToggle(metric, onSelect = { metric = it }, selectedColor = if (muted) MashColors.ClosedSelected else MaterialTheme.colorScheme.primary)
             // As tall as the ABV info button's touch target, so the chart does not jump when switching to or from ABV.
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(metric.title, style = MaterialTheme.typography.titleMedium)
@@ -102,16 +107,16 @@ fun BarrelChart(samples: List<SampleWithAbv>, timeZone: TimeZone, modifier: Modi
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                ChartArea(model, color, timeZone)
+                ChartArea(model, color, dotFill = cardColor, timeZone)
             }
         }
     }
     if (showAbvInfo) AbvInfoDialog(onDismiss = { showAbvInfo = false })
 }
 
-/** The segmented control: a muted track with one pill per metric, the selected one dark green. */
+/** The segmented control: a muted track with one pill per metric, the selected one in [selectedColor]. */
 @Composable
-private fun MetricToggle(selected: ChartMetric, onSelect: (ChartMetric) -> Unit) {
+private fun MetricToggle(selected: ChartMetric, onSelect: (ChartMetric) -> Unit, selectedColor: Color) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = CircleShape, color = colors.surfaceVariant, border = BorderStroke(1.dp, colors.outline)) {
         Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -127,7 +132,7 @@ private fun MetricToggle(selected: ChartMetric, onSelect: (ChartMetric) -> Unit)
                             this.selected = isSelected
                         },
                     shape = CircleShape,
-                    color = if (isSelected) colors.primary else Color.Transparent,
+                    color = if (isSelected) selectedColor else Color.Transparent,
                     contentColor = if (isSelected) colors.onPrimary else colors.onSurface,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -144,10 +149,9 @@ private fun MetricToggle(selected: ChartMetric, onSelect: (ChartMetric) -> Unit)
 
 /** Tick labels on the left, the drawing, and the dates under it. */
 @Composable
-private fun ChartArea(model: ChartModel, color: Color, timeZone: TimeZone) {
+private fun ChartArea(model: ChartModel, color: Color, dotFill: Color, timeZone: TimeZone) {
     val grid = MashColors.ChartGrid
     val axis = MaterialTheme.colorScheme.outline
-    val dotFill = MaterialTheme.colorScheme.surface
     val last = model.points.last()
     val description = "${model.metric.title}: ${model.points.size} readings, " +
         "latest ${Formats.fixed(last.value, model.metric.valueDecimals)} ${model.metric.unit} on ${Formats.dateTime(last.takenAt, timeZone)}"

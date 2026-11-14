@@ -53,7 +53,7 @@ fun BarrelCard(item: BarrelItem, timeZone: TimeZone, onClick: () -> Unit, modifi
     MashCard(
         modifier.fillMaxWidth(),
         onClick = onClick,
-        color = if (closed) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+        color = if (closed) MashColors.ClosedBanner else MaterialTheme.colorScheme.surface,
         outline = if (closed) MashColors.ClosedOutline else MaterialTheme.colorScheme.outline,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

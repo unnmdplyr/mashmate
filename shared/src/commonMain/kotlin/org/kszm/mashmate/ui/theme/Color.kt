@@ -24,10 +24,16 @@ object MashColors {
     val Info = Color(0xFF4A6B7B)
     val Error = Color(0xFFB42318)
     val ErrorContainer = Color(0xFFFBEAE8)
-    /** A closed barrel's tiles and pills: uncoloured, so it reads as finished. */
-    val ClosedTile = Color(0xFFECECE7)
-    /** The softer outline of a closed barrel's card and tiles. */
+    /** A closed barrel's screen background, darker than an open one's [Background]. */
+    val ClosedPage = Color(0xFFE8E8E1)
+    /** The cards on a closed barrel's screen, off-white instead of [Surface]. */
+    val ClosedSurface = Color(0xFFF7F7F3)
+    /** A closed barrel's banner, and its card on Home. */
+    val ClosedBanner = Color(0xFFDCDCD5)
+    /** The softer outline of a closed barrel's cards and tiles. */
     val ClosedOutline = Color(0xFF8A918C)
+    /** The selected chart toggle on a closed barrel, instead of the dark green. */
+    val ClosedSelected = Color(0xFF3A4741)
     /** Behind a check mark: a finished export or import. */
     val SuccessContainer = Color(0xFFE3F0E8)
 }

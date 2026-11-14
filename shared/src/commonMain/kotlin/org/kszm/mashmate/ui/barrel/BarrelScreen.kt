@@ -1,6 +1,7 @@
 package org.kszm.mashmate.ui.barrel
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,6 +95,7 @@ fun BarrelScreen(
     Column(
         Modifier
             .fillMaxSize()
+            .background(if (closed) MashColors.ClosedPage else MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(contentPadding)
             .padding(horizontal = 16.dp, vertical = 28.dp),
@@ -122,7 +124,7 @@ fun BarrelScreen(
         state.summary.lastSampleAt?.let { last ->
             SectionLabel("${if (closed) "Final" else "Latest"} · ${Formats.dateTime(last, timeZone)}", Modifier.padding(start = 4.dp, top = 12.dp))
             LatestTiles(state.summary, muted = closed)
-            BarrelChart(state.samples.asReversed(), timeZone, Modifier.padding(top = 6.dp))
+            BarrelChart(state.samples.asReversed(), timeZone, Modifier.padding(top = 6.dp), muted = closed)
         }
 
         if (!closed) {
@@ -141,7 +143,11 @@ fun BarrelScreen(
             Modifier.padding(start = 4.dp, top = 12.dp),
         )
         if (state.samples.isEmpty()) {
-            MashCard(Modifier.fillMaxWidth()) {
+            MashCard(
+                Modifier.fillMaxWidth(),
+                color = if (closed) MashColors.ClosedSurface else MaterialTheme.colorScheme.surface,
+                outline = if (closed) MashColors.ClosedOutline else MaterialTheme.colorScheme.outline,
+            ) {
                 Text(
                     if (closed) "No samples." else "No samples yet. Add the first one with Add sample.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -208,7 +214,7 @@ private fun ClosedBanner(barrel: Barrel, timeZone: TimeZone, onInfo: () -> Unit,
         Surface(
             Modifier.size(56.dp),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MashColors.ClosedBanner,
             contentColor = MashColors.TileLabel,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         ) {
@@ -217,7 +223,7 @@ private fun ClosedBanner(barrel: Barrel, timeZone: TimeZone, onInfo: () -> Unit,
         Surface(
             Modifier.weight(1f),
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MashColors.ClosedBanner,
             border = BorderStroke(1.dp, MashColors.ClosedOutline),
         ) {
             Row(Modifier.padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -241,7 +247,7 @@ private fun ClosedBanner(barrel: Barrel, timeZone: TimeZone, onInfo: () -> Unit,
     }
 }
 
-/** The 2×2 tiles with the newest known values; the ABV tile explains the estimate when tapped. Grey when [muted]. */
+/** The 2×2 tiles with the newest known values; the ABV tile explains the estimate when tapped. Greyed when [muted]. */
 @Composable
 private fun LatestTiles(summary: BarrelSummary, muted: Boolean) {
     var showAbvInfo by rememberSaveable { mutableStateOf(false) }
@@ -269,7 +275,7 @@ private fun LatestTiles(summary: BarrelSummary, muted: Boolean) {
 
 /**
  * The samples in one card, newest first: time, the measured values as tinted pills, and the note.
- * Without [onOpen] (a closed barrel) the rows do not open and the pills are grey ([muted]).
+ * Without [onOpen] (a closed barrel) the rows do not open; [muted] greys the card and pills.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -277,6 +283,7 @@ private fun SampleList(samples: List<Sample>, timeZone: TimeZone, onOpen: ((Samp
     MashCard(
         Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+        color = if (muted) MashColors.ClosedSurface else MaterialTheme.colorScheme.surface,
         outline = if (muted) MashColors.ClosedOutline else MaterialTheme.colorScheme.outline,
     ) {
         samples.forEachIndexed { index, sample ->
@@ -313,7 +320,7 @@ private fun SampleList(samples: List<Sample>, timeZone: TimeZone, onOpen: ((Samp
 
 @Composable
 private fun ValuePill(text: String, metric: Metric, muted: Boolean) {
-    Surface(shape = CircleShape, color = if (muted) MashColors.ClosedTile else metric.tint) {
+    Surface(shape = CircleShape, color = metric.tint(muted)) {
         Text(text, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -365,8 +372,8 @@ private fun BarrelDetails(barrel: Barrel, modifier: Modifier = Modifier) {
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             val muted = barrel.closed
-            barrel.fruitType?.let { DetailChip(it, if (muted) MashColors.ClosedTile else Metric.BRIX.tint) }
-            barrel.volumeLiters?.let { DetailChip(Formats.liters(it), if (muted) MashColors.ClosedTile else Metric.PH.tint) }
+            barrel.fruitType?.let { DetailChip(it, Metric.BRIX.tint(muted), muted) }
+            barrel.volumeLiters?.let { DetailChip(Formats.liters(it), Metric.PH.tint(muted), muted) }
             Text(
                 "Added ${Formats.date(barrel.addedAt, timeZone)}, ${Formats.time(barrel.addedAt, timeZone)}",
                 style = MaterialTheme.typography.bodySmall,
@@ -378,8 +385,8 @@ private fun BarrelDetails(barrel: Barrel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DetailChip(text: String, color: Color) {
-    Surface(shape = CircleShape, color = color, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+private fun DetailChip(text: String, color: Color, muted: Boolean) {
+    Surface(shape = CircleShape, color = color, border = BorderStroke(1.dp, if (muted) MashColors.ClosedOutline else MaterialTheme.colorScheme.outline)) {
         Text(
             text.uppercase(),
             Modifier.padding(horizontal = 12.dp, vertical = 5.dp),

@@ -24,7 +24,7 @@ import org.kszm.mashmate.ui.theme.Metric
  * A coloured tile with one value: compact in a row of four on a barrel card, large in the 2×2 grid
  * of the barrel screen. A missing [value] shows as a dash. [footnote] is an optional small line under a large
  * tile's value. With [onInfo], an info icon follows the label and tapping the tile calls it (used for the ABV,
- * which must be shown as an estimate). A [muted] tile is grey, for a closed barrel.
+ * which must be shown as an estimate). A [muted] tile uses the metric's greyed colours, for a closed barrel.
  */
 @Composable
 fun MetricTile(
@@ -40,14 +40,14 @@ fun MetricTile(
     val typography = MaterialTheme.typography
     val shape = if (large) MaterialTheme.shapes.medium else MaterialTheme.shapes.small
     val border = BorderStroke(1.dp, if (muted) MashColors.ClosedOutline else MaterialTheme.colorScheme.outline)
-    val tint = if (muted) MashColors.ClosedTile else metric.tint
+    val tint = metric.tint(muted)
     val content: @Composable () -> Unit = {
         Column(
             Modifier.padding(if (large) 16.dp else 9.dp),
             verticalArrangement = Arrangement.spacedBy(if (large) 6.dp else 3.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (large) 6.dp else 4.dp)) {
-                Icon(metric.icon, contentDescription = null, Modifier.size(if (large) 18.dp else 13.dp), tint = if (muted) MashColors.InkMuted else metric.accent)
+                Icon(metric.icon, contentDescription = null, Modifier.size(if (large) 18.dp else 13.dp), tint = metric.accent(muted))
                 Text(
                     label,
                     Modifier.weight(1f, fill = false),
