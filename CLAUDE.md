@@ -53,7 +53,7 @@ Versions live in `gradle/libs.versions.toml`; these are the non-obvious parts:
 
 ## Commands (Linux)
 - Full verification: `./gradlew check :androidApp:assembleDebug` (host tests + lint + debug APK).
-- Signed release APK: `./gradlew :androidApp:assembleRelease` → `androidApp/build/outputs/apk/release/androidApp-release.apk` (Play bundle: `bundleRelease`). The key and its passwords are in `secret/` (git-ignored, `keystore.properties` + `.jks`): never read or print the passwords. Without that folder the release build is unsigned. A release and a debug build have different signatures, so switching between them on a device needs an uninstall (export the data first).
+- Signed release APK: `./gradlew :androidApp:assembleRelease` → `androidApp/build/outputs/apk/release/mashmate-release.apk` (Play bundle: `bundleRelease` → `mashmate-release.aab`). The release build is shrunk by R8 (code and resources); keep rules in `androidApp/proguard-rules.pro` (FastExcel's StAX parser is loaded by name). After changing dependencies, test the release build on the emulator, especially XLSX export/import. The key and its passwords are in `secret/` (git-ignored, `keystore.properties` + `.jks`): never read or print the passwords. Without that folder the release build is unsigned. A release and a debug build have different signatures, so switching between them on a device needs an uninstall (export the data first).
 - Host tests only: `./gradlew :shared:testAndroidHostTest`; one class: `--tests '*HomeViewModelTest*'`. Plain `./gradlew test` does not run them.
 - Gradle may report a cached `check`; add `--rerun-tasks` (or delete `shared/build/test-results`) when a real run matters, then sum `shared/build/test-results/*/TEST-*.xml`.
 - Lint report: `androidApp/build/reports/lint-results-debug.sarif` (baseline warnings: MonochromeLauncherIcon, AndroidGradlePluginVersion).
@@ -62,7 +62,7 @@ Versions live in `gradle/libs.versions.toml`; these are the non-obvious parts:
   - When a change must stay (e.g. restoring the user's data after a schema change), start without `-no-snapshot-save`, `adb shell sync` before `adb emu kill`, then restart and check that it stayed.
   - A schema change in place (same Room version) makes an old database crash the app ("Room cannot verify the data integrity"): export with the old build first, or copy the database out with `adb exec-out run-as org.kszm.mashmate cat databases/mashmate.db`; then `pm clear` and import.
   - The shell cannot delete files in shared storage that the media index does not know (`rm` gives "Bad address"); no root on this image.
-- adb: `/home/ns/Android/Sdk/platform-tools/adb` (not on PATH). Install `androidApp/build/outputs/apk/debug/androidApp-debug.apk`, start `org.kszm.mashmate/.MainActivity`, clear data `adb shell pm clear org.kszm.mashmate`, screenshot `adb exec-out screencap -p`, element bounds `adb exec-out uiautomator dump /dev/tty`.
+- adb: `/home/ns/Android/Sdk/platform-tools/adb` (not on PATH). Install `androidApp/build/outputs/apk/debug/mashmate-debug.apk`, start `org.kszm.mashmate/.MainActivity`, clear data `adb shell pm clear org.kszm.mashmate`, screenshot `adb exec-out screencap -p`, element bounds `adb exec-out uiautomator dump /dev/tty`.
 - Device tests: `./gradlew :androidApp:connectedDebugAndroidTest` with the emulator running.
 - Emulator crash buffer often shows `com.google.android.bluetooth` aborts: emulator noise, not the app.
 
