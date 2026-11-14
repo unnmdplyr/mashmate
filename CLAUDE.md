@@ -53,6 +53,7 @@ Versions live in `gradle/libs.versions.toml`; these are the non-obvious parts:
 
 ## Commands (Linux)
 - Full verification: `./gradlew check :androidApp:assembleDebug` (host tests + lint + debug APK).
+- Signed release APK: `./gradlew :androidApp:assembleRelease` → `androidApp/build/outputs/apk/release/androidApp-release.apk` (Play bundle: `bundleRelease`). The key and its passwords are in `secret/` (git-ignored, `keystore.properties` + `.jks`): never read or print the passwords. Without that folder the release build is unsigned. A release and a debug build have different signatures, so switching between them on a device needs an uninstall (export the data first).
 - Host tests only: `./gradlew :shared:testAndroidHostTest`; one class: `--tests '*HomeViewModelTest*'`. Plain `./gradlew test` does not run them.
 - Gradle may report a cached `check`; add `--rerun-tasks` (or delete `shared/build/test-results`) when a real run matters, then sum `shared/build/test-results/*/TEST-*.xml`.
 - Lint report: `androidApp/build/reports/lint-results-debug.sarif` (baseline warnings: MonochromeLauncherIcon, AndroidGradlePluginVersion).
